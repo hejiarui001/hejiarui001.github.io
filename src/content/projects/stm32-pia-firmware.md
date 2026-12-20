@@ -8,7 +8,7 @@ featured: true
 status: "Active"
 metrics: "CPU 负载 < 12% · 零动态分配"
 order: 1
-repoUrl: "https://github.com/your-username/stm32-pia-template"
+repoUrl: "https://github.com/hejiarui001/stm32-pia-template"
 ---
 
 ## 项目背景

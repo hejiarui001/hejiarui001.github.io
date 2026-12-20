@@ -16,7 +16,7 @@ export const SITE = {
   location: 'China',
   domains: ['嵌入式系统', '硬件 PCB', '网络架构', '自动化工具'],
   social: {
-    github: 'https://github.com/your-username',
+    github: 'https://github.com/hejiarui001',
     email: 'mailto:hello@example.com',
   },
   nav: [
