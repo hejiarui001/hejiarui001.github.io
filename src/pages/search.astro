@@ -1,0 +1,66 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="搜索" description="全站离线静态搜索（项目、博客与知识库）。">
+  <div class="container" style="max-width: 820px; padding-bottom: 72px;" data-pagefind-ignore>
+    <header class="page-header">
+      <h1>全站搜索</h1>
+      <p>基于 Pagefind 的零后端离线全文检索，支持任意页面按 <kbd class="kbd-hint">Ctrl K</kbd> 快捷唤起。</p>
+    </header>
+
+    <div class="card">
+      <div id="search"></div>
+      <p id="search-fallback" style="display: none; margin: 12px 0 0; color: var(--text-muted); font-size: 0.9rem;">
+        搜索索引尚未生成：请先执行 <code>npm run build</code> 并使用 <code>npm run preview</code> 预览。
+      </p>
+    </div>
+  </div>
+
+  <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+  <script is:inline>
+    (function () {
+      function initSearch() {
+        const host = document.getElementById('search');
+        if (!host || host.dataset.inited === '1') return;
+        host.dataset.inited = '1';
+
+        const boot = function () {
+          if (window.PagefindUI) {
+            new window.PagefindUI({
+              element: '#search',
+              showSubResults: true,
+              showImages: false,
+              translations: {
+                placeholder: '搜索项目、博客、知识库…',
+                zero_results: '未找到与 "[SEARCH_TERM]" 相关的内容',
+                clear_search: '清空',
+                load_more: '加载更多',
+              },
+            });
+            setTimeout(function () {
+              const input = host.querySelector('input');
+              if (input) input.focus();
+            }, 80);
+          }
+        };
+
+        if (window.PagefindUI) {
+          boot();
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = '/pagefind/pagefind-ui.js';
+        script.onload = boot;
+        script.onerror = function () {
+          const fb = document.getElementById('search-fallback');
+          if (fb) fb.style.display = 'block';
+        };
+        document.head.appendChild(script);
+      }
+
+      initSearch();
+      document.addEventListener('astro:page-load', initSearch);
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,145 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import type { CollectionEntry } from 'astro:content';
+import type { MarkdownHeading } from 'astro';
+import { SITE } from '../site.config';
+
+interface Props {
+  doc: CollectionEntry<'docs'>;
+  allDocs: CollectionEntry<'docs'>[];
+  headings: MarkdownHeading[];
+}
+
+const { doc, allDocs, headings } = Astro.props;
+
+const sectionOrder = new Map<string, number>(
+  SITE.docSections.map((s, idx) => [s, idx])
+);
+
+const groupedMap = new Map<string, CollectionEntry<'docs'>[]>();
+for (const d of allDocs) {
+  const list = groupedMap.get(d.data.section) ?? [];
+  list.push(d);
+  groupedMap.set(d.data.section, list);
+}
+
+const sortedSections = Array.from(groupedMap.entries())
+  .sort((a, b) => {
+    const oa = sectionOrder.get(a[0]) ?? 999;
+    const ob = sectionOrder.get(b[0]) ?? 999;
+    if (oa !== ob) return oa - ob;
+    return a[0].localeCompare(b[0], 'zh-CN');
+  })
+  .map(([section, items]) => ({
+    section,
+    items: items.sort((x, y) => x.data.order - y.data.order || x.data.title.localeCompare(y.data.title, 'zh-CN')),
+  }));
+
+const flatOrdered = sortedSections.flatMap((g) => g.items);
+const curIdx = flatOrdered.findIndex((item) => item.id === doc.id);
+const prevDoc = curIdx > 0 ? flatOrdered[curIdx - 1] : null;
+const nextDoc = curIdx >= 0 && curIdx < flatOrdered.length - 1 ? flatOrdered[curIdx + 1] : null;
+
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<BaseLayout title={doc.data.title} description={doc.data.description}>
+  <div class="docs-shell">
+    <button
+      id="docs-sidebar-toggle"
+      class="btn docs-mobile-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="docs-sidebar"
+    >
+      目录导航
+    </button>
+
+    <aside id="docs-sidebar" class="docs-sidebar" aria-label="知识库目录">
+      {sortedSections.map((group) => (
+        <div class="docs-group">
+          <p class="docs-group-title">{group.section}</p>
+          <ul class="docs-nav-list">
+            {group.items.map((item) => (
+              <li>
+                <a
+                  href={`/docs/${item.id}/`}
+                  class:list={['docs-nav-link', { active: item.id === doc.id }]}
+                >
+                  {item.data.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </aside>
+
+    <article class="docs-article">
+      <div style="margin-bottom: 14px;">
+        <span class="badge">{doc.data.section}</span>
+      </div>
+      <h1 style="margin: 0 0 10px; font-size: clamp(1.7rem, 2.8vw, 2.2rem); letter-spacing: -0.025em;">
+        {doc.data.title}
+      </h1>
+      <p style="margin: 0 0 28px; color: var(--text-muted); font-size: 1rem;">
+        {doc.data.description}
+      </p>
+
+      <div class="prose">
+        <slot />
+      </div>
+
+      {(prevDoc || nextDoc) && (
+        <nav class="docs-pager" aria-label="上下篇导航">
+          {prevDoc ? (
+            <a href={`/docs/${prevDoc.id}/`} class="pager-card">
+              <span class="pager-label">← 上一篇</span>
+              <span class="pager-title">{prevDoc.data.title}</span>
+            </a>
+          ) : (
+            <span />
+          )}
+          {nextDoc && (
+            <a href={`/docs/${nextDoc.id}/`} class="pager-card next">
+              <span class="pager-label">下一篇 →</span>
+              <span class="pager-title">{nextDoc.data.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+    </article>
+
+    <aside class="docs-toc" aria-label="页面大纲">
+      {tocHeadings.length > 0 && (
+        <>
+          <p class="toc-title">本页大纲</p>
+          <ul class="toc-list">
+            {tocHeadings.map((h) => (
+              <li class:list={['toc-item', `depth-${h.depth}`]}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </aside>
+  </div>
+
+  <script is:inline>
+    (function () {
+      function bindDocsToggle() {
+        const btn = document.getElementById('docs-sidebar-toggle');
+        const sidebar = document.getElementById('docs-sidebar');
+        if (!btn || !sidebar || btn.dataset.bound === '1') return;
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', function () {
+          const isOpen = sidebar.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(isOpen));
+        });
+      }
+      bindDocsToggle();
+      document.addEventListener('astro:page-load', bindDocsToggle);
+    })();
+  </script>
+</BaseLayout>

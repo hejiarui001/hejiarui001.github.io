@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order || b.data.date.valueOf() - a.data.date.valueOf()
+);
+
+const categories = ['全部', ...Array.from(new Set(projects.map((p) => p.data.category)))];
+---
+
+<BaseLayout title="项目" description="精选嵌入式固件、硬件设计、网络架构与桌面自动化项目。">
+  <div class="container" style="padding-bottom: 64px;">
+    <header class="page-header">
+      <h1>项目画廊</h1>
+      <p>记录经过实测验证的代表作，涵盖底层固件、基础设施架构与自动化工具。</p>
+    </header>
+
+    <div class="filter-bar" role="group" aria-label="项目分类筛选">
+      {categories.map((cat, idx) => (
+        <button
+          type="button"
+          class:list={['filter-pill', { active: idx === 0 }]}
+          data-filter={cat}
+        >
+          {cat}
+        </button>
+      ))}
+    </div>
+
+    <div class="grid-3" id="projects-grid">
+      {projects.map((project) => (
+        <a
+          href={`/projects/${project.id}/`}
+          class="card card-link project-item"
+          data-category={project.data.category}
+          style="display: flex; flex-direction: column; gap: 12px;"
+        >
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <span class="badge">{project.data.category}</span>
+            <span class="badge badge-green">{project.data.status}</span>
+          </div>
+          <h2 style="margin: 0; font-size: 1.14rem; letter-spacing: -0.015em;">{project.data.title}</h2>
+          <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; flex: 1;">{project.data.summary}</p>
+          {project.data.metrics && (
+            <p style="margin: 0; font-family: var(--font-mono); font-size: 0.78rem; color: var(--green);">
+              {project.data.metrics}
+            </p>
+          )}
+          <div class="tags">
+            {project.data.tags.map((t) => (
+              <span class="tag">{t}</span>
+            ))}
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      function bindProjectFilter() {
+        const pills = document.querySelectorAll('.filter-pill');
+        const items = document.querySelectorAll('.project-item');
+        if (!pills.length || !items.length) return;
+        pills.forEach((pill) => {
+          if (pill.dataset.bound === '1') return;
+          pill.dataset.bound = '1';
+          pill.addEventListener('click', function () {
+            const filter = pill.getAttribute('data-filter');
+            pills.forEach((p) => p.classList.remove('active'));
+            pill.classList.add('active');
+            items.forEach((el) => {
+              const cat = el.getAttribute('data-category');
+              el.style.display = filter === '全部' || cat === filter ? 'flex' : 'none';
+            });
+          });
+        });
+      }
+      bindProjectFilter();
+      document.addEventListener('astro:page-load', bindProjectFilter);
+    })();
+  </script>
+</BaseLayout>

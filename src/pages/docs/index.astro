@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { SITE } from '../../site.config';
+
+const allDocs = await getCollection('docs');
+const sectionOrder = new Map<string, number>(
+  SITE.docSections.map((s, idx) => [s, idx])
+);
+
+const grouped = new Map<string, typeof allDocs>();
+for (const doc of allDocs) {
+  const list = grouped.get(doc.data.section) ?? [];
+  list.push(doc);
+  grouped.set(doc.data.section, list);
+}
+
+const sections = Array.from(grouped.entries())
+  .sort((a, b) => (sectionOrder.get(a[0]) ?? 999) - (sectionOrder.get(b[0]) ?? 999))
+  .map(([section, items]) => ({
+    section,
+    items: items.sort((x, y) => x.data.order - y.data.order),
+  }));
+---
+
+<BaseLayout title="知识库" description="结构化嵌入式开发与网络架构工程手册。">
+  <div class="container" style="padding-bottom: 64px;">
+    <header class="page-header">
+      <h1>工程知识库</h1>
+      <p>沉淀经过实践验证的规范手册、投板清单与网络设计指南。所有页面支持侧边栏分级目录与 <a href="/search/" style="color: var(--accent);">离线全文搜索</a>。</p>
+    </header>
+
+    <div class="grid-2">
+      {sections.map((group) => (
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h2 style="margin: 0; font-size: 1.2rem;">{group.section}</h2>
+            <span class="badge">{group.items.length} 篇</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            {group.items.map((item) => (
+              <a href={`/docs/${item.id}/`} class="card card-link" style="padding: 14px 16px; display: block;">
+                <div style="font-weight: 600; font-size: 0.96rem; margin-bottom: 4px; color: var(--accent);">
+                  {item.data.title}
+                </div>
+                <div style="font-size: 0.86rem; color: var(--text-muted);">
+                  {item.data.description}
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

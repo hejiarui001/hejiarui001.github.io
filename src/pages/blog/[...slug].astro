@@ -1,0 +1,63 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection, render } from 'astro:content';
+import { calcReadingTime } from '../../utils/readingTime';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog')).filter((p) => !p.data.draft);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const rt = calcReadingTime(post.body ?? '');
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const formatDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+---
+
+<BaseLayout title={post.data.title} description={post.data.description} type="article">
+  <div class="article-shell">
+    <article style="min-width: 0;">
+      <a href="/blog/" style="font-size: 0.88rem; color: var(--accent);">← 返回技术博客</a>
+      <header style="margin: 18px 0 28px;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <span style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-subtle);">
+            发布于 {formatDate(post.data.pubDate)} · {rt.words} 字 · 预计 {rt.minutes} 分钟阅读
+          </span>
+          <div class="tags">
+            {post.data.tags.map((t) => (
+              <span class="tag">{t}</span>
+            ))}
+          </div>
+        </div>
+        <h1 style="margin: 0 0 12px; font-size: clamp(1.75rem, 3vw, 2.3rem); letter-spacing: -0.025em; line-height: 1.22;">
+          {post.data.title}
+        </h1>
+        <p style="margin: 0; color: var(--text-muted); font-size: 1rem;">{post.data.description}</p>
+      </header>
+
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+
+    <aside class="docs-toc" aria-label="文章大纲">
+      {tocHeadings.length > 0 && (
+        <>
+          <p class="toc-title">本页大纲</p>
+          <ul class="toc-list">
+            {tocHeadings.map((h) => (
+              <li class:list={['toc-item', `depth-${h.depth}`]}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </aside>
+  </div>
+</BaseLayout>

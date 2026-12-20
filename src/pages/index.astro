@@ -1,0 +1,278 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { SITE } from '../site.config';
+import { calcReadingTime } from '../utils/readingTime';
+
+const allProjects = await getCollection('projects');
+const featuredProjects = allProjects
+  .filter((p) => p.data.featured)
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 3);
+
+const allPosts = (await getCollection('blog')).filter((p) => !p.data.draft);
+const recentPosts = allPosts
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 4);
+
+const allDocs = await getCollection('docs');
+const sectionMap = new Map<string, typeof allDocs>();
+for (const d of allDocs) {
+  const arr = sectionMap.get(d.data.section) ?? [];
+  arr.push(d);
+  sectionMap.set(d.data.section, arr);
+}
+const docGroups = Array.from(sectionMap.entries()).map(([section, items]) => ({
+  section,
+  items: items.sort((a, b) => a.data.order - b.data.order),
+}));
+
+const formatDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const accentClass = {
+  blue: '',
+  green: 'badge-green',
+  amber: 'badge-amber',
+  violet: 'badge-violet',
+} as const;
+---
+
+<BaseLayout>
+  <section class="hero">
+    <div class="container">
+      <div class="bento-grid">
+        <!-- Main Identity Tile (2x2) -->
+        <div class="bento-card bento-hero">
+          <div>
+            <span class="badge badge-green">
+              <span class="status-dot" aria-hidden="true"></span>
+              {SITE.statusText}
+            </span>
+
+            <h1 class="hero-title" style="font-size: clamp(1.9rem, 3.6vw, 2.7rem);">
+              你好，我是 <span class="gradient">{SITE.brand}</span><br />
+              {SITE.tagline}
+            </h1>
+
+            <p class="hero-bio">{SITE.bio}</p>
+          </div>
+
+          <div class="hero-actions" style="margin-top: 24px;">
+            <a href="/projects/" class="btn btn-primary">浏览精选项目 →</a>
+            <a href="/docs/" class="btn">查阅知识库</a>
+            <a href="/blog/" class="btn">技术博客</a>
+            <a href={SITE.social.github} class="btn" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+
+        <!-- Focus Domains Tile (2x1) -->
+        <div class="bento-card bento-span-2" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="badge">Current Focus</span>
+            <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-subtle);">
+              {SITE.location} · UTC+8
+            </span>
+          </div>
+          <p style="margin: 0; color: var(--text-muted); font-size: 0.94rem;">
+            构建高可靠的嵌入式闭环系统、硬件控制板与自动化网络基础设施。
+          </p>
+          <div class="hero-domains" style="margin-top: 0;">
+            {SITE.domains.map((domain) => (
+              <span class="badge badge-muted">{domain}</span>
+            ))}
+          </div>
+        </div>
+
+        <!-- Live Time & Content Stats Tile (1x1) -->
+        <div class="bento-card bento-stat">
+          <span class="badge badge-amber" style="align-self: flex-start;">Live Time</span>
+          <div>
+            <div id="live-shanghai-clock" class="bento-clock">--:--:--</div>
+            <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-subtle); margin-top: 2px;">
+              Asia/Shanghai
+            </div>
+          </div>
+          <div class="bento-mini-stats">
+            <span><strong>{allProjects.length}</strong> 项目</span>
+            <span><strong>{allPosts.length}</strong> 博客</span>
+            <span><strong>{allDocs.length}</strong> 手册</span>
+          </div>
+        </div>
+
+        <!-- Search & RSS Shortcut Tile (1x1) -->
+        <div class="bento-card bento-stat">
+          <span class="badge badge-violet" style="align-self: flex-start;">Quick Access</span>
+          <a href="/search/" class="btn" style="justify-content: space-between; width: 100%; font-size: 0.85rem;">
+            <span>全文检索</span>
+            <kbd class="kbd-hint">Ctrl K</kbd>
+          </a>
+          <a href="/rss.xml" class="btn" style="justify-content: space-between; width: 100%; font-size: 0.85rem;">
+            <span>订阅 RSS</span>
+            <span style="color: var(--accent); font-family: var(--font-mono); font-size: 0.78rem;">XML ↗</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">精选项目</h2>
+          <p class="section-sub">软硬件闭环、基础设施与工程效率工具</p>
+        </div>
+        <a href="/projects/" class="more-link">查看全部项目 →</a>
+      </div>
+
+      <div class="grid-3">
+        {featuredProjects.map((project) => (
+          <a href={`/projects/${project.id}/`} class="card card-link" style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span class="badge">{project.data.category}</span>
+              <span class="badge badge-green">{project.data.status}</span>
+            </div>
+            <h3 style="margin: 0; font-size: 1.12rem; letter-spacing: -0.015em;">{project.data.title}</h3>
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; flex: 1;">{project.data.summary}</p>
+            {project.data.metrics && (
+              <p style="margin: 0; font-family: var(--font-mono); font-size: 0.78rem; color: var(--green);">
+                {project.data.metrics}
+              </p>
+            )}
+            <div class="tags">
+              {project.data.tags.slice(0, 4).map((t) => (
+                <span class="tag">{t}</span>
+              ))}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="grid-2" style="gap: 28px;">
+        <div>
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">最新博客</h2>
+              <p class="section-sub">排障复盘、协议拆解与计算推导</p>
+            </div>
+            <a href="/blog/" class="more-link">全部文章 →</a>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            {recentPosts.map((post) => {
+              const rt = calcReadingTime(post.body ?? '');
+              return (
+                <a href={`/blog/${post.id}/`} class="card card-link" style="display: flex; flex-direction: column; gap: 8px; padding: 18px 20px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-subtle);">
+                      {formatDate(post.data.pubDate)} · {rt.minutes} 分钟阅读
+                    </span>
+                    <div class="tags">
+                      {post.data.tags.slice(0, 2).map((t) => (
+                        <span class="tag">{t}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <h3 style="margin: 0; font-size: 1.04rem;">{post.data.title}</h3>
+                  <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;">{post.data.description}</p>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">知识库入口</h2>
+              <p class="section-sub">支持目录大纲与 Pagefind 离线全文搜索</p>
+            </div>
+            <a href="/docs/" class="more-link">进入知识库 →</a>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            {docGroups.map((group) => (
+              <div class="card" style="padding: 18px 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                  <h3 style="margin: 0; font-size: 1.02rem;">{group.section}</h3>
+                  <span class="badge badge-muted">{group.items.length} 篇</span>
+                </div>
+                <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;">
+                  {group.items.map((item) => (
+                    <li>
+                      <a href={`/docs/${item.id}/`} style="display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--text-muted);">
+                        <span>{item.data.title}</span>
+                        <span style="color: var(--accent);">→</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-bottom: 72px;">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">技能矩阵</h2>
+          <p class="section-sub">从底板原理图与寄存器到 Linux 网络与自动化工具链</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        {SITE.skills.map((group) => (
+          <div class="card">
+            <div style="margin-bottom: 12px;">
+              <span class:list={['badge', accentClass[group.accent]]}>{group.title}</span>
+            </div>
+            <div class="tags">
+              {group.items.map((item) => (
+                <span class="tag" style="font-size: 0.82rem; padding: 4px 10px;">{item}</span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      function startClock() {
+        const el = document.getElementById('live-shanghai-clock');
+        if (!el) return;
+        const fmt = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Shanghai',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        });
+        const update = function () {
+          const target = document.getElementById('live-shanghai-clock');
+          if (!target) {
+            if (window.__shanghaiClockTimer) {
+              clearInterval(window.__shanghaiClockTimer);
+              window.__shanghaiClockTimer = null;
+            }
+            return;
+          }
+          target.textContent = fmt.format(new Date());
+        };
+        if (window.__shanghaiClockTimer) clearInterval(window.__shanghaiClockTimer);
+        update();
+        window.__shanghaiClockTimer = setInterval(update, 1000);
+      }
+      startClock();
+      document.addEventListener('astro:page-load', startClock);
+    })();
+  </script>
+</BaseLayout>

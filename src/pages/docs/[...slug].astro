@@ -1,0 +1,19 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const allDocs = await getCollection('docs');
+  return allDocs.map((doc) => ({
+    params: { slug: doc.id },
+    props: { doc, allDocs },
+  }));
+}
+
+const { doc, allDocs } = Astro.props;
+const { Content, headings } = await render(doc);
+---
+
+<DocsLayout doc={doc} allDocs={allDocs} headings={headings}>
+  <Content />
+</DocsLayout>

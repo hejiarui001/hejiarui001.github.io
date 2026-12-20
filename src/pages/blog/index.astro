@@ -1,0 +1,86 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { calcReadingTime } from '../../utils/readingTime';
+
+const posts = (await getCollection('blog'))
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const allTags = ['全部', ...Array.from(new Set(posts.flatMap((p) => p.data.tags)))];
+const formatDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+---
+
+<BaseLayout title="博客" description="嵌入式实战、网络排障复盘与系统性能优化笔记。">
+  <div class="container" style="max-width: 920px; padding-bottom: 64px;">
+    <header class="page-header">
+      <h1>技术博客</h1>
+      <p>记录可复现的调试过程、数学推导与工程取舍。</p>
+    </header>
+
+    <div class="filter-bar" role="group" aria-label="文章标签筛选">
+      {allTags.map((tag, idx) => (
+        <button
+          type="button"
+          class:list={['filter-pill', { active: idx === 0 }]}
+          data-tag={tag}
+        >
+          {tag}
+        </button>
+      ))}
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;" id="blog-list">
+      {posts.map((post) => {
+        const rt = calcReadingTime(post.body ?? '');
+        return (
+          <a
+            href={`/blog/${post.id}/`}
+            class="card card-link blog-item"
+            data-tags={post.data.tags.join(',')}
+            style="display: flex; flex-direction: column; gap: 10px;"
+          >
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
+              <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-subtle);">
+                {formatDate(post.data.pubDate)} · {rt.words} 字 · 约 {rt.minutes} 分钟
+              </span>
+              <div class="tags">
+                {post.data.tags.map((t) => (
+                  <span class="tag">{t}</span>
+                ))}
+              </div>
+            </div>
+            <h2 style="margin: 0; font-size: 1.24rem; letter-spacing: -0.015em;">{post.data.title}</h2>
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.94rem;">{post.data.description}</p>
+          </a>
+        );
+      })}
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      function bindBlogFilter() {
+        const pills = document.querySelectorAll('.filter-pill');
+        const items = document.querySelectorAll('.blog-item');
+        if (!pills.length || !items.length) return;
+        pills.forEach((pill) => {
+          if (pill.dataset.bound === '1') return;
+          pill.dataset.bound = '1';
+          pill.addEventListener('click', function () {
+            const selected = pill.getAttribute('data-tag');
+            pills.forEach((p) => p.classList.remove('active'));
+            pill.classList.add('active');
+            items.forEach((el) => {
+              const tags = (el.getAttribute('data-tags') || '').split(',');
+              el.style.display = selected === '全部' || tags.includes(selected) ? 'flex' : 'none';
+            });
+          });
+        });
+      }
+      bindBlogFilter();
+      document.addEventListener('astro:page-load', bindBlogFilter);
+    })();
+  </script>
+</BaseLayout>
