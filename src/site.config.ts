@@ -8,7 +8,7 @@ export const SITE = {
   brand: 'Wuliaole',
   title: 'Wuliaole · Embedded & Network Lab',
   description: '个人工程主页、技术博客与结构化知识库 —— 聚焦嵌入式系统、硬件 PCB、网络架构与自动化工具。',
-  url: 'https://www.wuliaole.dpdns.org',
+  url: 'https://hejiarui001.github.io',
   author: 'Wuliaole',
   tagline: '面向可靠性与第一性原理的软硬件工程实践',
   bio: '专注于 STM32 / Cortex-M 嵌入式固件、多层硬件 PCB 设计、Homelab 网络架构与 Python 自动化工具开发。在这里沉淀经过实测验证的设计规范、踩坑记录与开源项目。',

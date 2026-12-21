@@ -3,7 +3,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 
 export default defineConfig({
-  site: 'https://www.wuliaole.dpdns.org',
+  site: 'https://hejiarui001.github.io',
   output: 'static',
   markdown: {
     remarkPlugins: [remarkMath],
