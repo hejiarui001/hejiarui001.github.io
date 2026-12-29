@@ -8,7 +8,6 @@ featured: true
 status: "Active"
 metrics: "CPU 负载 < 12% · 零动态分配"
 order: 1
-repoUrl: "https://github.com/hejiarui001/stm32-pia-template"
 ---
 
 ## 项目背景
@@ -21,6 +20,15 @@ repoUrl: "https://github.com/hejiarui001/stm32-pia-template"
 2. **Driver / Midware 层**：实现无阻塞 DMA 环形缓冲、软件定时器与外设状态机；
 3. **Protocol 层**：统一二进制遥测帧与指令校验（CRC16 / JustFloat），支持上位机实时调参；
 4. **Application 层**：纯周期任务调度与闭环控制，不直接依赖芯片头文件。
+
+```mermaid
+flowchart LR
+  BSP["BSP / Hardware 层 (HAL/LL)"] --> DRV["Driver / Midware 层 (DMA 环形缓冲)"]
+  DRV --> PROTO["Protocol 层 (CRC16 / JustFloat)"]
+  PROTO --> APP["Application 层 (闭环控制)"]
+  PROTO -.-> VOFA["VOFA+ 上位机遥测"]
+  VOFA -.-> PROTO
+```
 
 ## 核心工程指标
 

@@ -1,0 +1,103 @@
+---
+import { SITE } from '../site.config';
+const { repo, repoId, category, categoryId, mapping, lang } = SITE.giscus;
+---
+
+<section class="giscus-section" aria-label="评论区" data-pagefind-ignore>
+  <div class="giscus-head">
+    <h2 class="giscus-title">评论与交流</h2>
+    <p class="giscus-sub">
+      基于 GitHub Discussions，支持 Markdown 与表情回应（登录后即可留言）。
+    </p>
+  </div>
+
+  <div
+    id="giscus-container"
+    data-repo={repo}
+    data-repo-id={repoId}
+    data-category={category}
+    data-category-id={categoryId}
+    data-mapping={mapping}
+    data-lang={lang}
+  ></div>
+</section>
+
+<script is:inline>
+  (function () {
+    function getGiscusTheme() {
+      return document.documentElement.getAttribute('data-theme') === 'light'
+        ? 'noborder_light'
+        : 'noborder_dark';
+    }
+
+    function syncGiscusTheme() {
+      var iframe = document.querySelector('iframe.giscus-frame');
+      if (!iframe || !iframe.contentWindow) return;
+      iframe.contentWindow.postMessage(
+        { giscus: { setConfig: { theme: getGiscusTheme() } } },
+        'https://giscus.app'
+      );
+    }
+
+    function mountGiscus() {
+      var container = document.getElementById('giscus-container');
+      if (!container) return;
+
+      container.textContent = '';
+      var script = document.createElement('script');
+      script.src = 'https://giscus.app/client.js';
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.setAttribute('data-repo', container.getAttribute('data-repo') || '');
+      script.setAttribute('data-repo-id', container.getAttribute('data-repo-id') || '');
+      script.setAttribute('data-category', container.getAttribute('data-category') || '');
+      script.setAttribute('data-category-id', container.getAttribute('data-category-id') || '');
+      script.setAttribute('data-mapping', container.getAttribute('data-mapping') || 'pathname');
+      script.setAttribute('data-strict', '0');
+      script.setAttribute('data-reactions-enabled', '1');
+      script.setAttribute('data-emit-metadata', '0');
+      script.setAttribute('data-input-position', 'top');
+      script.setAttribute('data-theme', getGiscusTheme());
+      script.setAttribute('data-lang', container.getAttribute('data-lang') || 'zh-CN');
+      script.setAttribute('data-loading', 'lazy');
+      container.appendChild(script);
+    }
+
+    mountGiscus();
+
+    if (!window.__giscusRuntimeBound) {
+      window.__giscusRuntimeBound = true;
+      document.addEventListener('astro:page-load', mountGiscus);
+
+      var observer = new MutationObserver(syncGiscusTheme);
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+    }
+  })();
+</script>
+
+<style>
+  .giscus-section {
+    margin-top: 48px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+  }
+
+  .giscus-head {
+    margin-bottom: 18px;
+  }
+
+  .giscus-title {
+    margin: 0 0 6px;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+  }
+
+  .giscus-sub {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+</style>

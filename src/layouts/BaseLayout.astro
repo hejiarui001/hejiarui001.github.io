@@ -7,12 +7,19 @@ interface Props {
   title?: string;
   description?: string;
   type?: 'website' | 'article';
+  image?: string;
 }
 
-const { title, description = SITE.description, type = 'website' } = Astro.props;
+const {
+  title,
+  description = SITE.description,
+  type = 'website',
+  image = '/og-cover.png',
+} = Astro.props;
 const pageTitle = title ? `${title} · ${SITE.brand}` : SITE.title;
 const pathname = Astro.url.pathname;
 const canonicalUrl = new URL(pathname, SITE.url).href;
+const ogImageUrl = new URL(image, SITE.url).href;
 
 function isActive(href: string): boolean {
   if (href === '/') return pathname === '/';
@@ -28,7 +35,9 @@ function isActive(href: string): boolean {
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalUrl} />
+    <link rel="sitemap" href="/sitemap.xml" />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
 
     <!-- OpenGraph / Social Cards -->
@@ -37,9 +46,11 @@ function isActive(href: string): boolean {
     <meta property="og:type" content={type} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:site_name" content={SITE.brand} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
 
     <ClientRouter />
 
@@ -62,6 +73,12 @@ function isActive(href: string): boolean {
     </script>
   </head>
   <body>
+    <a href="#main-content" class="skip-link">跳至正文</a>
+
+    <div id="reading-progress" class="reading-progress-track" aria-hidden="true">
+      <div id="reading-progress-bar" class="reading-progress-bar"></div>
+    </div>
+
     <header class="site-header">
       <div class="nav-inner">
         <a href="/" class="brand" aria-label={SITE.brand}>
@@ -109,9 +126,41 @@ function isActive(href: string): boolean {
       </div>
     </header>
 
-    <main data-pagefind-body>
+    <main id="main-content" data-pagefind-body>
       <slot />
     </main>
+
+    <button
+      id="back-to-top"
+      class="back-to-top"
+      type="button"
+      aria-label="回到顶部"
+      title="回到顶部"
+    >
+      ↑
+    </button>
+
+    <dialog id="search-modal" class="search-modal" aria-label="全站搜索" data-pagefind-ignore>
+      <div class="search-modal-head">
+        <span>全站搜索 · ESC 关闭</span>
+        <button id="search-modal-close" type="button" class="icon-btn" aria-label="关闭搜索弹窗">×</button>
+      </div>
+      <div class="search-modal-body">
+        <div id="modal-search-host"></div>
+        <p
+          id="modal-search-fallback"
+          style="display: none; margin: 12px 0 0; color: var(--text-muted); font-size: 0.88rem;"
+        >
+          离线搜索索引尚未加载：<code>dev</code> 模式请先执行 <code>npm run build</code> 并使用 <code>npm run preview</code> 预览，或访问 <a href="/search/" style="color: var(--accent);">搜索页</a>。
+        </p>
+      </div>
+    </dialog>
+
+    <dialog id="image-lightbox" class="image-lightbox" aria-label="图片预览" data-pagefind-ignore>
+      <button id="lightbox-close" type="button" class="icon-btn lightbox-close" aria-label="关闭图片预览">×</button>
+      <img id="lightbox-img" src="" alt="" />
+      <p id="lightbox-caption" class="lightbox-caption"></p>
+    </dialog>
 
     <footer class="site-footer">
       <div class="footer-inner">
@@ -119,6 +168,7 @@ function isActive(href: string): boolean {
         <div class="footer-links">
           <a href={SITE.social.github} target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href={SITE.social.email}>Email</a>
+          <a href="/about/">关于</a>
           <a href="/rss.xml">RSS</a>
           <a href="/search/">搜索</a>
         </div>
@@ -142,7 +192,7 @@ function isActive(href: string): boolean {
         }
 
         function attachCodeCopyButtons() {
-          document.querySelectorAll('.prose pre.astro-code').forEach(function (pre) {
+          document.querySelectorAll('.prose pre.astro-code:not([data-language="mermaid"])').forEach(function (pre) {
             if (pre.parentElement && pre.parentElement.classList.contains('code-wrap')) return;
             const wrap = document.createElement('div');
             wrap.className = 'code-wrap';
@@ -171,6 +221,126 @@ function isActive(href: string): boolean {
           });
         }
 
+        function ensureModalSearchLoaded() {
+          const host = document.getElementById('modal-search-host');
+          const fb = document.getElementById('modal-search-fallback');
+          if (!host) return;
+          if (host.dataset.inited === '1') {
+            setTimeout(function () {
+              const input = host.querySelector('input');
+              if (input) input.focus();
+            }, 40);
+            return;
+          }
+          host.dataset.inited = '1';
+
+          if (!document.querySelector('link[href="/pagefind/pagefind-ui.css"]')) {
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = '/pagefind/pagefind-ui.css';
+            document.head.appendChild(css);
+          }
+
+          const boot = function () {
+            if (window.PagefindUI) {
+              new window.PagefindUI({
+                element: '#modal-search-host',
+                showSubResults: true,
+                showImages: false,
+                translations: {
+                  placeholder: '搜索项目、博客、知识库…',
+                  zero_results: '未找到与 "[SEARCH_TERM]" 相关的内容',
+                  clear_search: '清空',
+                  load_more: '加载更多',
+                },
+              });
+              setTimeout(function () {
+                const input = host.querySelector('input');
+                if (input) input.focus();
+              }, 60);
+            }
+          };
+
+          if (window.PagefindUI) {
+            boot();
+            return;
+          }
+
+          const script = document.createElement('script');
+          script.src = '/pagefind/pagefind-ui.js';
+          script.onload = boot;
+          script.onerror = function () {
+            if (fb) fb.style.display = 'block';
+          };
+          document.head.appendChild(script);
+        }
+
+        function openSearchModal() {
+          const dialog = document.getElementById('search-modal');
+          if (!dialog || typeof dialog.showModal !== 'function') {
+            location.href = '/search/';
+            return;
+          }
+          if (!dialog.open) dialog.showModal();
+          ensureModalSearchLoaded();
+        }
+
+        function bindSearchModal() {
+          const dialog = document.getElementById('search-modal');
+          const closeBtn = document.getElementById('search-modal-close');
+          const trigger = document.querySelector('a.search-trigger');
+
+          if (dialog && dialog.dataset.bound !== '1') {
+            dialog.dataset.bound = '1';
+            dialog.addEventListener('click', function (e) {
+              if (e.target === dialog) dialog.close();
+            });
+          }
+
+          if (closeBtn && closeBtn.dataset.bound !== '1') {
+            closeBtn.dataset.bound = '1';
+            closeBtn.addEventListener('click', function () {
+              if (dialog && dialog.open) dialog.close();
+            });
+          }
+
+          if (trigger && trigger.dataset.modalBound !== '1') {
+            trigger.dataset.modalBound = '1';
+            trigger.addEventListener('click', function (e) {
+              if (location.pathname.startsWith('/search')) return;
+              e.preventDefault();
+              openSearchModal();
+            });
+          }
+        }
+
+        function bindLightbox() {
+          const dialog = document.getElementById('image-lightbox');
+          const closeBtn = document.getElementById('lightbox-close');
+          if (dialog && dialog.dataset.bound !== '1') {
+            dialog.dataset.bound = '1';
+            dialog.addEventListener('click', function (e) {
+              if (e.target === dialog) dialog.close();
+            });
+          }
+          if (closeBtn && closeBtn.dataset.bound !== '1') {
+            closeBtn.dataset.bound = '1';
+            closeBtn.addEventListener('click', function () {
+              if (dialog && dialog.open) dialog.close();
+            });
+          }
+        }
+
+        function bindBackToTop() {
+          const btn = document.getElementById('back-to-top');
+          if (!btn || btn.dataset.bound === '1') return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', function () {
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          });
+        }
+
         if (!window.__wuliaoleGlobalKeysBound) {
           window.__wuliaoleGlobalKeysBound = true;
           document.addEventListener('keydown', function (e) {
@@ -180,22 +350,201 @@ function isActive(href: string): boolean {
                 const input = document.querySelector('#search input');
                 if (input) input.focus();
               } else {
-                const searchLink = document.querySelector('a.search-trigger');
-                if (searchLink) searchLink.click();
-                else location.href = '/search/';
+                openSearchModal();
               }
             }
           });
+
+          document.addEventListener('click', function (e) {
+            const img = e.target && e.target.closest ? e.target.closest('.prose img') : null;
+            if (!img) return;
+            const dialog = document.getElementById('image-lightbox');
+            const preview = document.getElementById('lightbox-img');
+            const caption = document.getElementById('lightbox-caption');
+            if (!dialog || !preview || typeof dialog.showModal !== 'function') return;
+            preview.src = img.currentSrc || img.src;
+            preview.alt = img.alt || '';
+            if (caption) caption.textContent = img.alt || '';
+            if (!dialog.open) dialog.showModal();
+          });
+        }
+
+        function cleanupReadingUX() {
+          if (typeof window.__readingUXCleanup === 'function') {
+            window.__readingUXCleanup();
+            window.__readingUXCleanup = null;
+          }
+        }
+
+        function initReadingUX() {
+          cleanupReadingUX();
+
+          const track = document.getElementById('reading-progress');
+          const bar = document.getElementById('reading-progress-bar');
+          const backTop = document.getElementById('back-to-top');
+          const prose = document.querySelector('.prose');
+          const tocLinks = Array.from(document.querySelectorAll('.docs-toc .toc-item a[href^="#"]'));
+
+          if (!prose && tocLinks.length === 0) {
+            if (track) track.classList.remove('visible');
+            if (bar) bar.style.transform = 'scaleX(0)';
+          } else if (track && prose) {
+            track.classList.add('visible');
+          } else if (track) {
+            track.classList.remove('visible');
+          }
+
+          const headings = tocLinks
+            .map(function (link) {
+              const rawHash = link.getAttribute('href') || '';
+              let id = rawHash.slice(1);
+              try {
+                id = decodeURIComponent(id);
+              } catch (e) {}
+              const el = id ? document.getElementById(id) : null;
+              return el ? { link: link, el: el } : null;
+            })
+            .filter(Boolean);
+
+          let ticking = false;
+
+          function update() {
+            ticking = false;
+            const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+
+            if (backTop) {
+              backTop.classList.toggle('visible', scrollTop > 360);
+            }
+
+            if (bar && prose) {
+              const rect = prose.getBoundingClientRect();
+              const start = rect.top + scrollTop - 80;
+              const total = Math.max(1, prose.scrollHeight - window.innerHeight + 160);
+              const progress = Math.max(0, Math.min(1, (scrollTop - start) / total));
+              bar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
+            }
+
+            if (headings.length > 0) {
+              let activeIdx = 0;
+              const nearBottom = window.innerHeight + scrollTop >= document.documentElement.scrollHeight - 40;
+              if (nearBottom) {
+                activeIdx = headings.length - 1;
+              } else {
+                for (let i = 0; i < headings.length; i++) {
+                  if (headings[i].el.getBoundingClientRect().top <= 120) {
+                    activeIdx = i;
+                  } else {
+                    break;
+                  }
+                }
+              }
+              headings.forEach(function (item, idx) {
+                item.link.classList.toggle('active', idx === activeIdx);
+              });
+            }
+          }
+
+          function onScrollOrResize() {
+            if (!ticking) {
+              ticking = true;
+              requestAnimationFrame(update);
+            }
+          }
+
+          window.addEventListener('scroll', onScrollOrResize, { passive: true });
+          window.addEventListener('resize', onScrollOrResize, { passive: true });
+          window.__readingUXCleanup = function () {
+            window.removeEventListener('scroll', onScrollOrResize);
+            window.removeEventListener('resize', onScrollOrResize);
+          };
+
+          update();
         }
 
         function initPage() {
           bindThemeToggle();
+          bindSearchModal();
+          bindLightbox();
+          bindBackToTop();
           attachCodeCopyButtons();
+          initReadingUX();
         }
 
         initPage();
-        document.addEventListener('astro:page-load', initPage);
+        if (!window.__wuliaoleLayoutListenersBound) {
+          window.__wuliaoleLayoutListenersBound = true;
+          document.addEventListener('astro:page-load', initPage);
+          document.addEventListener('astro:before-swap', cleanupReadingUX);
+        }
       })();
+    </script>
+
+    <script>
+      let mermaidSeq = 0;
+      let mermaidRenderToken = 0;
+      let mermaidObserverBound = false;
+
+      async function renderMermaidBlocks(): Promise<void> {
+        const blocks = document.querySelectorAll<HTMLPreElement>(
+          '.prose pre[data-language="mermaid"]'
+        );
+        blocks.forEach((pre) => {
+          const codeEl = pre.querySelector('code');
+          const source = (codeEl?.textContent ?? pre.textContent ?? '').trim();
+          if (!source) return;
+          const wrap = document.createElement('div');
+          wrap.className = 'mermaid-diagram';
+          wrap.setAttribute('data-mermaid-source', source);
+          wrap.textContent = source;
+          pre.replaceWith(wrap);
+        });
+
+        const diagrams = Array.from(
+          document.querySelectorAll<HTMLDivElement>('.mermaid-diagram[data-mermaid-source]')
+        );
+        if (diagrams.length === 0) return;
+
+        const token = ++mermaidRenderToken;
+        const { default: mermaid } = await import('mermaid');
+        if (token !== mermaidRenderToken) return;
+
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: isLight ? 'default' : 'dark',
+          securityLevel: 'strict',
+        });
+
+        for (const el of diagrams) {
+          if (token !== mermaidRenderToken) return;
+          const source = el.getAttribute('data-mermaid-source') ?? '';
+          if (!source) continue;
+          const id = `mermaid-svg-${++mermaidSeq}`;
+          try {
+            const { svg } = await mermaid.render(id, source);
+            if (token !== mermaidRenderToken) return;
+            el.innerHTML = svg;
+          } catch {
+            el.textContent = source;
+          }
+        }
+      }
+
+      if (!mermaidObserverBound) {
+        mermaidObserverBound = true;
+        const observer = new MutationObserver(() => {
+          void renderMermaidBlocks();
+        });
+        observer.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-theme'],
+        });
+        document.addEventListener('astro:page-load', () => {
+          void renderMermaidBlocks();
+        });
+      }
+
+      void renderMermaidBlocks();
     </script>
   </body>
 </html>

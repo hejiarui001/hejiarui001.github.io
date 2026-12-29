@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
+import { getProjectStatusClass } from '../../utils/projectStatus';
 
 const projects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order || b.data.date.valueOf() - a.data.date.valueOf()
@@ -38,7 +39,7 @@ const categories = ['全部', ...Array.from(new Set(projects.map((p) => p.data.c
         >
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
             <span class="badge">{project.data.category}</span>
-            <span class="badge badge-green">{project.data.status}</span>
+            <span class:list={['badge', getProjectStatusClass(project.data.status)]}>{project.data.status}</span>
           </div>
           <h2 style="margin: 0; font-size: 1.14rem; letter-spacing: -0.015em;">{project.data.title}</h2>
           <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; flex: 1;">{project.data.summary}</p>

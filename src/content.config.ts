@@ -14,6 +14,7 @@ const projects = defineCollection({
     metrics: z.string().optional(),
     order: z.number().default(100),
     repoUrl: z.string().url().optional(),
+    cover: z.string().optional(),
   }),
 });
 
@@ -25,6 +26,7 @@ const blog = defineCollection({
     pubDate: z.coerce.date(),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
+    cover: z.string().optional(),
   }),
 });
 

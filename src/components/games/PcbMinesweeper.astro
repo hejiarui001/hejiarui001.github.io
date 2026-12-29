@@ -1,0 +1,421 @@
+---
+// 零依赖原生 DOM 小游戏：CH3 · PCB 飞线排雷
+---
+
+<div class="mine-root" style="width: 100%; max-width: 440px; margin: 0 auto; text-align: left;">
+  <div
+    style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted);"
+  >
+    <span style="color: var(--accent); font-weight: 600;">CH3 · PCB MINESWEEPER</span>
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <span>SHORT <strong id="mine-left" style="color: var(--amber);">10</strong></span>
+      <span>TIME <strong id="mine-time" style="color: var(--text);">0s</strong></span>
+      <span>BEST <strong id="mine-best" style="color: var(--green);">--</strong></span>
+    </div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+    <div style="display: inline-flex; gap: 6px;">
+      <button id="mine-mode-dig" type="button" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;">
+        排查
+      </button>
+      <button id="mine-mode-flag" type="button" class="btn" style="padding: 5px 12px; font-size: 0.78rem;">
+        标旗
+      </button>
+    </div>
+    <button id="mine-reset-btn" type="button" class="btn" style="padding: 5px 12px; font-size: 0.78rem;">
+      重铺板子
+    </button>
+  </div>
+
+  <div
+    id="mine-board"
+    class="mine-board"
+    role="grid"
+    aria-label="PCB 飞线排雷 8x8 棋盘"
+  ></div>
+
+  <p
+    id="mine-status"
+    style="margin: 10px 0 0; font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); text-align: center;"
+  >
+    首次点击保证安全 · 右键或切换「标旗」标记短路焊点
+  </p>
+</div>
+
+<style>
+  .mine-board {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 5px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--code-bg);
+    user-select: none;
+  }
+
+  :global(.mine-cell) {
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+  }
+
+  :global(.mine-cell:hover:not(.revealed)) {
+    border-color: var(--border-strong);
+    background: var(--card-hover);
+  }
+
+  :global(.mine-cell.revealed) {
+    background: transparent;
+    border-color: rgba(148, 163, 184, 0.1);
+    cursor: default;
+  }
+
+  :global(.mine-cell.flagged) {
+    border-color: var(--amber);
+    color: var(--amber);
+    background: var(--amber-soft);
+  }
+
+  :global(.mine-cell.mine) {
+    border-color: #fb923c;
+    color: #fb923c;
+    background: rgba(251, 146, 60, 0.16);
+  }
+
+  :global(.mine-cell.mine-hit) {
+    border-color: #ef4444;
+    color: #ffffff;
+    background: #ef4444;
+  }
+
+  :global(.mine-n1) { color: #38bdf8; }
+  :global(.mine-n2) { color: #34d399; }
+  :global(.mine-n3) { color: #fbbf24; }
+  :global(.mine-n4) { color: #a78bfa; }
+  :global(.mine-n5) { color: #fb923c; }
+  :global(.mine-n6) { color: #2dd4bf; }
+  :global(.mine-n7) { color: #f472b6; }
+  :global(.mine-n8) { color: var(--text-muted); }
+</style>
+
+<script is:inline>
+  (function () {
+    function cleanupMine() {
+      if (typeof window.__mineGameCleanup === 'function') {
+        window.__mineGameCleanup();
+        window.__mineGameCleanup = null;
+      }
+    }
+
+    function initMine() {
+      cleanupMine();
+
+      var boardEl = document.getElementById('mine-board');
+      var leftEl = document.getElementById('mine-left');
+      var timeEl = document.getElementById('mine-time');
+      var bestEl = document.getElementById('mine-best');
+      var statusEl = document.getElementById('mine-status');
+      var digBtn = document.getElementById('mine-mode-dig');
+      var flagBtn = document.getElementById('mine-mode-flag');
+      var resetBtn = document.getElementById('mine-reset-btn');
+      if (!boardEl || !leftEl || !timeEl || !bestEl || !statusEl || !digBtn || !flagBtn || !resetBtn) return;
+
+      var SIZE = 8;
+      var TOTAL_MINES = 10;
+      var BEST_KEY = 'wuliaole_mine_best';
+
+      var cells = [];
+      var placed = false;
+      var gameOver = false;
+      var won = false;
+      var flagMode = false;
+      var elapsed = 0;
+      var timerId = null;
+      var bestTime = null;
+
+      try {
+        var saved = parseInt(localStorage.getItem(BEST_KEY) || '', 10);
+        if (!isNaN(saved) && saved > 0) bestTime = saved;
+      } catch (e) {}
+
+      function isVisible() {
+        return boardEl.offsetParent !== null;
+      }
+
+      function idx(r, c) {
+        return r * SIZE + c;
+      }
+
+      function stopTimer() {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      function startTimer() {
+        if (timerId !== null || !placed || gameOver || won) return;
+        timerId = setInterval(function () {
+          elapsed += 1;
+          timeEl.textContent = elapsed + 's';
+        }, 1000);
+      }
+
+      function syncHud() {
+        var flags = 0;
+        for (var i = 0; i < cells.length; i++) {
+          if (cells[i].flagged) flags++;
+        }
+        leftEl.textContent = String(TOTAL_MINES - flags);
+        timeEl.textContent = elapsed + 's';
+        bestEl.textContent = bestTime !== null ? bestTime + 's' : '--';
+      }
+
+      function updateModeButtons() {
+        if (flagMode) {
+          digBtn.classList.remove('btn-primary');
+          flagBtn.classList.add('btn-primary');
+        } else {
+          digBtn.classList.add('btn-primary');
+          flagBtn.classList.remove('btn-primary');
+        }
+      }
+
+      function placeMines(safeR, safeC) {
+        var candidates = [];
+        for (var r = 0; r < SIZE; r++) {
+          for (var c = 0; c < SIZE; c++) {
+            if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+            candidates.push(idx(r, c));
+          }
+        }
+        for (var i = candidates.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = candidates[i];
+          candidates[i] = candidates[j];
+          candidates[j] = tmp;
+        }
+        for (var m = 0; m < TOTAL_MINES; m++) {
+          cells[candidates[m]].mine = true;
+        }
+        for (var r2 = 0; r2 < SIZE; r2++) {
+          for (var c2 = 0; c2 < SIZE; c2++) {
+            var count = 0;
+            for (var dr = -1; dr <= 1; dr++) {
+              for (var dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                var nr = r2 + dr;
+                var nc = c2 + dc;
+                if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && cells[idx(nr, nc)].mine) {
+                  count++;
+                }
+              }
+            }
+            cells[idx(r2, c2)].adj = count;
+          }
+        }
+        placed = true;
+        startTimer();
+      }
+
+      function revealFlood(startR, startC) {
+        var queue = [{ r: startR, c: startC }];
+        while (queue.length > 0) {
+          var cur = queue.shift();
+          var cell = cells[idx(cur.r, cur.c)];
+          if (cell.revealed || cell.flagged) continue;
+          cell.revealed = true;
+          if (cell.adj === 0) {
+            for (var dr = -1; dr <= 1; dr++) {
+              for (var dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                var nr = cur.r + dr;
+                var nc = cur.c + dc;
+                if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE) {
+                  var neighbor = cells[idx(nr, nc)];
+                  if (!neighbor.revealed && !neighbor.flagged && !neighbor.mine) {
+                    queue.push({ r: nr, c: nc });
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function checkWin() {
+        var safeRevealed = 0;
+        for (var i = 0; i < cells.length; i++) {
+          if (!cells[i].mine && cells[i].revealed) safeRevealed++;
+        }
+        if (safeRevealed === SIZE * SIZE - TOTAL_MINES) {
+          won = true;
+          stopTimer();
+          for (var j = 0; j < cells.length; j++) {
+            if (cells[j].mine) cells[j].flagged = true;
+          }
+          if (bestTime === null || elapsed < bestTime) {
+            bestTime = elapsed;
+            try {
+              localStorage.setItem(BEST_KEY, String(bestTime));
+            } catch (e) {}
+          }
+          statusEl.textContent = 'DRC PASS · 全部短路焊点已排查，用时 ' + elapsed + 's';
+          statusEl.style.color = 'var(--green)';
+        }
+      }
+
+      function renderBoard() {
+        boardEl.textContent = '';
+        for (var r = 0; r < SIZE; r++) {
+          for (var c = 0; c < SIZE; c++) {
+            var cell = cells[idx(r, c)];
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mine-cell';
+            btn.setAttribute('data-r', String(r));
+            btn.setAttribute('data-c', String(c));
+
+            if (cell.revealed) {
+              btn.classList.add('revealed');
+              if (cell.mine) {
+                btn.classList.add(cell.hit ? 'mine-hit' : 'mine');
+                btn.textContent = '×';
+              } else if (cell.adj > 0) {
+                btn.classList.add('mine-n' + cell.adj);
+                btn.textContent = String(cell.adj);
+              }
+            } else if (cell.flagged) {
+              btn.classList.add('flagged');
+              btn.textContent = '⚑';
+            }
+
+            boardEl.appendChild(btn);
+          }
+        }
+        syncHud();
+      }
+
+      function handleDig(r, c) {
+        if (gameOver || won) return;
+        var cell = cells[idx(r, c)];
+        if (cell.revealed || cell.flagged) return;
+        if (!placed) placeMines(r, c);
+
+        if (cell.mine) {
+          cell.revealed = true;
+          cell.hit = true;
+          gameOver = true;
+          stopTimer();
+          for (var i = 0; i < cells.length; i++) {
+            if (cells[i].mine) cells[i].revealed = true;
+          }
+          statusEl.textContent = 'SHORT CIRCUIT · 触发短路焊点，点击「重铺板子」重试';
+          statusEl.style.color = '#fb923c';
+        } else {
+          revealFlood(r, c);
+          checkWin();
+        }
+        renderBoard();
+      }
+
+      function handleFlag(r, c) {
+        if (gameOver || won) return;
+        var cell = cells[idx(r, c)];
+        if (cell.revealed) return;
+        cell.flagged = !cell.flagged;
+        renderBoard();
+      }
+
+      function resetGame() {
+        stopTimer();
+        placed = false;
+        gameOver = false;
+        won = false;
+        elapsed = 0;
+        cells = [];
+        for (var i = 0; i < SIZE * SIZE; i++) {
+          cells.push({ mine: false, adj: 0, revealed: false, flagged: false, hit: false });
+        }
+        statusEl.textContent = '首次点击保证安全 · 右键或切换「标旗」标记短路焊点';
+        statusEl.style.color = 'var(--text-muted)';
+        renderBoard();
+      }
+
+      function onBoardClick(e) {
+        var btn = e.target.closest('.mine-cell');
+        if (!btn) return;
+        var r = parseInt(btn.getAttribute('data-r') || '0', 10);
+        var c = parseInt(btn.getAttribute('data-c') || '0', 10);
+        if (flagMode) handleFlag(r, c);
+        else handleDig(r, c);
+      }
+
+      function onBoardContext(e) {
+        var btn = e.target.closest('.mine-cell');
+        if (!btn) return;
+        e.preventDefault();
+        var r = parseInt(btn.getAttribute('data-r') || '0', 10);
+        var c = parseInt(btn.getAttribute('data-c') || '0', 10);
+        handleFlag(r, c);
+      }
+
+      function onDigMode() {
+        flagMode = false;
+        updateModeButtons();
+      }
+
+      function onFlagMode() {
+        flagMode = true;
+        updateModeButtons();
+      }
+
+      function onTabChange() {
+        if (!isVisible()) {
+          stopTimer();
+        } else if (placed && !gameOver && !won) {
+          startTimer();
+        }
+      }
+
+      boardEl.addEventListener('click', onBoardClick);
+      boardEl.addEventListener('contextmenu', onBoardContext);
+      digBtn.addEventListener('click', onDigMode);
+      flagBtn.addEventListener('click', onFlagMode);
+      resetBtn.addEventListener('click', resetGame);
+      window.addEventListener('arcade:tab-change', onTabChange);
+
+      window.__mineGameCleanup = function () {
+        stopTimer();
+        boardEl.removeEventListener('click', onBoardClick);
+        boardEl.removeEventListener('contextmenu', onBoardContext);
+        digBtn.removeEventListener('click', onDigMode);
+        flagBtn.removeEventListener('click', onFlagMode);
+        resetBtn.removeEventListener('click', resetGame);
+        window.removeEventListener('arcade:tab-change', onTabChange);
+      };
+
+      updateModeButtons();
+      resetGame();
+    }
+
+    initMine();
+    if (!window.__minePageListenersBound) {
+      window.__minePageListenersBound = true;
+      document.addEventListener('astro:page-load', initMine);
+      document.addEventListener('astro:before-swap', cleanupMine);
+    }
+  })();
+</script>

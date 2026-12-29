@@ -1,0 +1,249 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+
+const accentClass = {
+  blue: '',
+  green: 'badge-green',
+  amber: 'badge-amber',
+  violet: 'badge-violet',
+} as const;
+---
+
+<BaseLayout
+  title="关于我"
+  description="关于 Wuliaole：工程理念、实验台工具链、里程碑与联系方式。"
+>
+  <div class="container" style="max-width: 960px; padding-bottom: 72px;">
+    <header class="page-header">
+      <h1>关于我</h1>
+      <p>聚焦嵌入式固件、硬件 PCB、网络架构与自动化工具的个人工程档案。</p>
+    </header>
+
+    <!-- 1. Overview & Contact -->
+    <section class="card about-hero">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+        <span class="badge badge-green">
+          <span class="status-dot" aria-hidden="true"></span>
+          {SITE.statusText}
+        </span>
+        <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-subtle);">
+          {SITE.location} · UTC+8
+        </span>
+      </div>
+
+      <div>
+        <h2 style="margin: 14px 0 8px; font-size: clamp(1.35rem, 2.5vw, 1.75rem); letter-spacing: -0.02em;">
+          {SITE.brand} — <span class="gradient">{SITE.tagline}</span>
+        </h2>
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.96rem; line-height: 1.75;">
+          {SITE.bio}
+        </p>
+      </div>
+
+      <div class="tags" style="margin-top: 2px;">
+        {SITE.domains.map((domain) => (
+          <span class="badge badge-muted">{domain}</span>
+        ))}
+      </div>
+
+      <div class="about-contact-bar">
+        <a href={SITE.social.email} class="btn btn-primary">发送邮件</a>
+        <button
+          id="copy-email-btn"
+          type="button"
+          class="btn"
+          data-email={SITE.about.emailAddress}
+        >
+          复制邮箱 · {SITE.about.emailAddress}
+        </button>
+        <a href={SITE.social.github} class="btn" target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      </div>
+    </section>
+
+    <!-- 2. Engineering Principles -->
+    <section class="about-section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">工程原则</h2>
+          <p class="section-sub">贯穿固件、板级硬件与基础设施设计的基本约束</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        {SITE.about.principles.map((item) => (
+          <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+            <span class:list={['badge', accentClass[item.accent]]} style="align-self: flex-start;">
+              {item.badge}
+            </span>
+            <h3 style="margin: 0; font-size: 1.08rem;">{item.title}</h3>
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; line-height: 1.68;">
+              {item.detail}
+            </p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 3. Lab Gear & Toolchain -->
+    <section class="about-section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">实验台与工具链</h2>
+          <p class="section-sub">日常高频使用的调试探针、网络组件与软件栈</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        {SITE.about.gear.map((group) => (
+          <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+            <span class:list={['badge', accentClass[group.accent]]} style="align-self: flex-start;">
+              {group.title}
+            </span>
+            <ul class="about-gear-list">
+              {group.items.map((entry) => (
+                <li>{entry}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 4. Timeline -->
+    <section class="about-section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">工程里程碑</h2>
+          <p class="section-sub">持续演进的项目与知识库记录（可直接在 <code>src/site.config.ts</code> 扩展）</p>
+        </div>
+      </div>
+
+      <div class="card" style="padding: 26px 28px;">
+        <ol class="about-timeline">
+          {SITE.about.timeline.map((item) => (
+            <li class="timeline-item">
+              <span class="timeline-dot" aria-hidden="true"></span>
+              <div class="timeline-period">{item.period}</div>
+              <h3 class="timeline-title">{item.title}</h3>
+              <p class="timeline-summary">{item.summary}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    (function () {
+      function bindCopyEmail() {
+        var btn = document.getElementById('copy-email-btn');
+        if (!btn || btn.dataset.bound === '1') return;
+        btn.dataset.bound = '1';
+        var defaultLabel = btn.textContent || '复制邮箱';
+        btn.addEventListener('click', function () {
+          var email = btn.getAttribute('data-email') || '';
+          if (!email) return;
+          if (!navigator.clipboard || !navigator.clipboard.writeText) {
+            btn.textContent = '请手动复制：' + email;
+            return;
+          }
+          navigator.clipboard.writeText(email).then(function () {
+            btn.textContent = '已复制邮箱 ✓';
+            setTimeout(function () {
+              btn.textContent = defaultLabel;
+            }, 1800);
+          }).catch(function () {
+            btn.textContent = '复制失败，请手动复制';
+            setTimeout(function () {
+              btn.textContent = defaultLabel;
+            }, 1800);
+          });
+        });
+      }
+
+      bindCopyEmail();
+      if (!window.__aboutCopyBound) {
+        window.__aboutCopyBound = true;
+        document.addEventListener('astro:page-load', bindCopyEmail);
+      }
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .about-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 28px;
+  }
+
+  .about-contact-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .about-section {
+    margin-top: 44px;
+  }
+
+  .about-gear-list {
+    margin: 0;
+    padding-left: 1.2em;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .about-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 22px;
+    border-left: 2px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .timeline-item {
+    position: relative;
+  }
+
+  .timeline-dot {
+    position: absolute;
+    left: -29px;
+    top: 5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  .timeline-period {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .timeline-title {
+    margin: 0 0 6px;
+    font-size: 1.04rem;
+  }
+
+  .timeline-summary {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+</style>

@@ -15,6 +15,14 @@ order: 1
 | 边缘服务层 | DNS 过滤、反向代理、日志/告警监控、容器编排 | 所有服务共用一个 root 权限容器 |
 | 备份容灾层 | 定时导出的纯文本配置快照与异地加密归档 | 仅依赖单张外置存储卡存放唯一配置 |
 
+```mermaid
+flowchart LR
+  WAN["外部网络 / WAN"] --> ROUTER["边界路由层 (RouterOS)"]
+  ROUTER --> EDGE["边缘服务层 (Docker / DNS / IDS)"]
+  ROUTER -.->|"定期脱敏快照"| BACKUP["备份容灾层 (异地归档)"]
+  EDGE -.->|"配置与指标备份"| BACKUP
+```
+
 ## 2. 二层隔离与最小权限
 
 - **硬件端口隔离**：同网桥下需要互相隔离的接入端口，优先使用交换芯片支持的 Port Isolation / Bridge Horizon，而不是仅靠三层 IP 防火墙；

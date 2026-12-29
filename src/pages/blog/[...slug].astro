@@ -1,17 +1,24 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import GiscusComments from '../../components/GiscusComments.astro';
 import { getCollection, render } from 'astro:content';
 import { calcReadingTime } from '../../utils/readingTime';
 
 export async function getStaticPaths() {
-  const posts = (await getCollection('blog')).filter((p) => !p.data.draft);
-  return posts.map((post) => ({
+  const posts = (await getCollection('blog'))
+    .filter((p) => !p.data.draft)
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  return posts.map((post, idx) => ({
     params: { slug: post.id },
-    props: { post },
+    props: {
+      post,
+      prevPost: idx > 0 ? posts[idx - 1] : null,
+      nextPost: idx < posts.length - 1 ? posts[idx + 1] : null,
+    },
   }));
 }
 
-const { post } = Astro.props;
+const { post, prevPost, nextPost } = Astro.props;
 const { Content, headings } = await render(post);
 const rt = calcReadingTime(post.body ?? '');
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
@@ -19,7 +26,7 @@ const formatDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description} type="article">
+<BaseLayout title={post.data.title} description={post.data.description} type="article" image={post.data.cover}>
   <div class="article-shell">
     <article style="min-width: 0;">
       <a href="/blog/" style="font-size: 0.88rem; color: var(--accent);">← 返回技术博客</a>
@@ -38,11 +45,40 @@ const formatDate = (d: Date) =>
           {post.data.title}
         </h1>
         <p style="margin: 0; color: var(--text-muted); font-size: 1rem;">{post.data.description}</p>
+        {post.data.cover && (
+          <img
+            src={post.data.cover}
+            alt={post.data.title}
+            loading="lazy"
+            style="width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--border); margin-top: 20px;"
+          />
+        )}
       </header>
 
       <div class="prose">
         <Content />
       </div>
+
+      {(prevPost || nextPost) && (
+        <nav class="docs-pager" aria-label="文章上下篇导航">
+          {prevPost ? (
+            <a href={`/blog/${prevPost.id}/`} class="pager-card">
+              <span class="pager-label">← 上一篇</span>
+              <span class="pager-title">{prevPost.data.title}</span>
+            </a>
+          ) : (
+            <span />
+          )}
+          {nextPost && (
+            <a href={`/blog/${nextPost.id}/`} class="pager-card next">
+              <span class="pager-label">下一篇 →</span>
+              <span class="pager-title">{nextPost.data.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+
+      <GiscusComments />
     </article>
 
     <aside class="docs-toc" aria-label="文章大纲">

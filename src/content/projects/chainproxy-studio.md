@@ -8,7 +8,6 @@ featured: true
 status: "Active"
 metrics: "冷启动 < 0.8s · 便携零安装"
 order: 3
-repoUrl: "https://github.com/hejiarui001/chainproxy-studio"
 ---
 
 ## 解决的问题

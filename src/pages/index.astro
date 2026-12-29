@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { SITE } from '../site.config';
 import { calcReadingTime } from '../utils/readingTime';
+import { getProjectStatusClass } from '../utils/projectStatus';
 
 const allProjects = await getCollection('projects');
 const featuredProjects = allProjects
@@ -131,7 +132,7 @@ const accentClass = {
           <a href={`/projects/${project.id}/`} class="card card-link" style="display: flex; flex-direction: column; gap: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
               <span class="badge">{project.data.category}</span>
-              <span class="badge badge-green">{project.data.status}</span>
+              <span class:list={['badge', getProjectStatusClass(project.data.status)]}>{project.data.status}</span>
             </div>
             <h3 style="margin: 0; font-size: 1.12rem; letter-spacing: -0.015em;">{project.data.title}</h3>
             <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; flex: 1;">{project.data.summary}</p>
