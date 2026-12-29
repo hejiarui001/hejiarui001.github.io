@@ -3,6 +3,114 @@ media:
   output: /images
 
 content:
+  - name: site-diy
+    label: 网站 DIY 外观与资料
+    type: file
+    path: src/data/site-diy.json
+    format: json
+    fields:
+      - name: authorName
+        label: 站长昵称
+        type: string
+        required: true
+      - name: tagline
+        label: 一句话签名
+        type: string
+      - name: location
+        label: 所在地
+        type: string
+      - name: statusText
+        label: 状态标签
+        type: string
+      - name: announcement
+        label: 侧边栏公告
+        type: text
+      - name: avatar
+        label: 站长头像
+        type: image
+        options:
+          extensions: [png, jpg, jpeg, webp, svg]
+      - name: profileBanner
+        label: 名片顶部背景图
+        type: image
+        options:
+          extensions: [png, jpg, jpeg, webp]
+      - name: bgImage
+        label: 全站自定义背景壁纸
+        type: image
+        options:
+          extensions: [png, jpg, jpeg, webp]
+      - name: bgGallery
+        label: 额外壁纸图库（赏图模式左右切换）
+        type: image
+        list: true
+        options:
+          extensions: [png, jpg, jpeg, webp]
+      - name: bgOverlay
+        label: 壁纸遮罩浓度 (%)
+        type: number
+        default: 82
+        options:
+          min: 40
+          max: 95
+      - name: cardOpacity
+        label: 卡片不透明度 (%)
+        type: number
+        default: 86
+        options:
+          min: 65
+          max: 100
+      - name: defaultAccent
+        label: 全站默认强调色
+        type: select
+        default: blue
+        options:
+          values:
+            - blue
+            - green
+            - amber
+            - violet
+      - name: defaultRadius
+        label: 全站默认圆角 (px)
+        type: number
+        default: 12
+        options:
+          min: 6
+          max: 18
+
+  - name: resources
+    label: 学习资料与工程书签
+    type: file
+    path: src/data/resources.json
+    format: json
+    fields:
+      - name: items
+        label: 书签列表
+        type: object
+        list: true
+        fields:
+          - name: title
+            label: 标题
+            type: string
+            required: true
+          - name: url
+            label: 链接
+            type: string
+            required: true
+          - name: category
+            label: 分类
+            type: select
+            required: true
+            options:
+              values:
+                - 嵌入式与控制
+                - 硬件与电源
+                - 信号处理与数学
+                - 网络与工具链
+          - name: note
+            label: 简短说明
+            type: string
+
   - name: blog
     label: 技术博客
     type: collection

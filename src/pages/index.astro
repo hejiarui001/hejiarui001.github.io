@@ -1,7 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import LeftToolSidebar from '../components/LeftToolSidebar.astro';
+import BlogSidebar from '../components/BlogSidebar.astro';
 import { getCollection } from 'astro:content';
 import { SITE } from '../site.config';
+import siteDiy from '../data/site-diy.json';
 import { calcReadingTime } from '../utils/readingTime';
 import { getProjectStatusClass } from '../utils/projectStatus';
 
@@ -41,20 +44,20 @@ const accentClass = {
 
 <BaseLayout>
   <section class="hero">
-    <div class="container">
+    <div class="container-wide">
       <div class="bento-grid">
         <!-- Main Identity Tile (2x2) -->
         <div class="bento-card bento-hero">
           <div>
             <span class="badge badge-green">
               <span class="status-dot" aria-hidden="true"></span>
-              {SITE.statusText}
+              {siteDiy.statusText}
             </span>
 
             <h1 class="hero-title" style="font-size: clamp(1.9rem, 3.6vw, 2.7rem);">
-              你好，我是 <span class="gradient">{SITE.brand}</span><br />
+              你好，我是 <span class="gradient">{siteDiy.authorName}</span><br />
               <span class="typewriter-line" style="font-size: 0.74em; font-weight: 600; color: var(--text);">
-                <span id="typewriter-text" data-phrases={JSON.stringify(SITE.heroPhrases)}>{SITE.tagline}</span>
+                <span id="typewriter-text" data-phrases={JSON.stringify(SITE.heroPhrases)}>{siteDiy.tagline}</span>
                 <span class="typewriter-caret" aria-hidden="true"></span>
               </span>
             </h1>
@@ -75,7 +78,7 @@ const accentClass = {
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span class="badge">Current Focus</span>
             <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-subtle);">
-              {SITE.location} · UTC+8
+              {siteDiy.location} · UTC+8
             </span>
           </div>
           <p style="margin: 0; color: var(--text-muted); font-size: 0.94rem;">
@@ -139,59 +142,58 @@ const accentClass = {
     </div>
   </section>
 
-  <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">精选项目</h2>
-          <p class="section-sub">软硬件闭环、基础设施与工程效率工具</p>
-        </div>
-        <a href="/projects/" class="more-link">查看全部 {allProjects.length} 个项目 →</a>
-      </div>
+  <div class="container-wide" style="padding-bottom: 72px;">
+    <div class="blog-three-col">
+      <LeftToolSidebar />
+      <div class="blog-main-col">
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">精选项目</h2>
+              <p class="section-sub">软硬件闭环、基础设施与工程效率工具</p>
+            </div>
+            <a href="/projects/" class="more-link">查看全部 {allProjects.length} 个项目 →</a>
+          </div>
 
-      <div class="grid-3">
-        {featuredProjects.map((project) => (
-          <a href={`/projects/${project.id}/`} class="card card-link" style="display: flex; flex-direction: column; gap: 12px; overflow: hidden;">
-            {project.data.cover && (
-              <div class="cover-frame">
-                <img
-                  src={project.data.cover}
-                  alt={project.data.title}
-                  loading="lazy"
-                />
-              </div>
-            )}
-            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;">
-              <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                <span class="badge">{project.data.category}</span>
-                {project.data.license && (
-                  <span class="badge badge-violet">{project.data.license}</span>
+          <div class="grid-3">
+            {featuredProjects.map((project) => (
+              <a href={`/projects/${project.id}/`} class="card card-link" style="display: flex; flex-direction: column; gap: 12px; overflow: hidden;">
+                {project.data.cover && (
+                  <div class="cover-frame">
+                    <img
+                      src={project.data.cover}
+                      alt={project.data.title}
+                      loading="lazy"
+                    />
+                  </div>
                 )}
-              </div>
-              <span class:list={['badge', getProjectStatusClass(project.data.status)]}>{project.data.status}</span>
-            </div>
-            <h3 style="margin: 0; font-size: 1.12rem; letter-spacing: -0.015em;">{project.data.title}</h3>
-            <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; flex: 1;">{project.data.summary}</p>
-            {project.data.metrics && (
-              <p style="margin: 0; font-family: var(--font-mono); font-size: 0.78rem; color: var(--green);">
-                {project.data.metrics}
-              </p>
-            )}
-            <div class="tags">
-              {project.data.tags.slice(0, 4).map((t) => (
-                <span class="tag">{t}</span>
-              ))}
-            </div>
-          </a>
-        ))}
-      </div>
-    </div>
-  </section>
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;">
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                    <span class="badge">{project.data.category}</span>
+                    {project.data.license && (
+                      <span class="badge badge-violet">{project.data.license}</span>
+                    )}
+                  </div>
+                  <span class:list={['badge', getProjectStatusClass(project.data.status)]}>{project.data.status}</span>
+                </div>
+                <h3 style="margin: 0; font-size: 1.12rem; letter-spacing: -0.015em;">{project.data.title}</h3>
+                <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; flex: 1;">{project.data.summary}</p>
+                {project.data.metrics && (
+                  <p style="margin: 0; font-family: var(--font-mono); font-size: 0.78rem; color: var(--green);">
+                    {project.data.metrics}
+                  </p>
+                )}
+                <div class="tags">
+                  {project.data.tags.slice(0, 4).map((t) => (
+                    <span class="tag">{t}</span>
+                  ))}
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
 
-  <section class="section">
-    <div class="container">
-      <div class="grid-2" style="gap: 28px;">
-        <div>
+        <section class="section">
           <div class="section-head">
             <div>
               <h2 class="section-title">最新博客</h2>
@@ -220,9 +222,9 @@ const accentClass = {
               );
             })}
           </div>
-        </div>
+        </section>
 
-        <div>
+        <section class="section">
           <div class="section-head">
             <div>
               <h2 class="section-title">知识库入口</h2>
@@ -230,7 +232,7 @@ const accentClass = {
             </div>
             <a href="/docs/" class="more-link">进入知识库 →</a>
           </div>
-          <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="grid-2" style="gap: 14px;">
             {docGroups.map((group) => (
               <div class="card" style="padding: 18px 20px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -250,46 +252,36 @@ const accentClass = {
               </div>
             ))}
           </div>
-        </div>
-      </div>
+        </section>
 
-      {SITE.moments.length > 0 && (
-        <a href="/moments/" class="moment-ticker">
-          <span class="badge badge-violet" style="flex-shrink: 0;">最新动态 · {SITE.moments[0].tag}</span>
-          <span class="moment-ticker-text">{SITE.moments[0].content.split('\n')[0]}</span>
-          <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); flex-shrink: 0;">
-            {SITE.moments[0].date} · 查看全部 →
-          </span>
-        </a>
-      )}
-    </div>
-  </section>
-
-  <section class="section" style="padding-bottom: 72px;">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">技能矩阵</h2>
-          <p class="section-sub">从底板原理图与寄存器到 Linux 网络与自动化工具链</p>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        {SITE.skills.map((group) => (
-          <div class="card">
-            <div style="margin-bottom: 12px;">
-              <span class:list={['badge', accentClass[group.accent]]}>{group.title}</span>
-            </div>
-            <div class="tags">
-              {group.items.map((item) => (
-                <span class="tag" style="font-size: 0.82rem; padding: 4px 10px;">{item}</span>
-              ))}
+        <section class="section" style="padding-bottom: 16px;">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">技能矩阵</h2>
+              <p class="section-sub">从底板原理图与寄存器到 Linux 网络与自动化工具链</p>
             </div>
           </div>
-        ))}
+
+          <div class="grid-2">
+            {SITE.skills.map((group) => (
+              <div class="card">
+                <div style="margin-bottom: 12px;">
+                  <span class:list={['badge', accentClass[group.accent]]}>{group.title}</span>
+                </div>
+                <div class="tags">
+                  {group.items.map((item) => (
+                    <span class="tag" style="font-size: 0.82rem; padding: 4px 10px;">{item}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
+
+      <BlogSidebar />
     </div>
-  </section>
+  </div>
 
   <script is:inline>
     (function () {

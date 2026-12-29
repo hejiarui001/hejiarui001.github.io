@@ -1,0 +1,356 @@
+---
+import katex from 'katex';
+import { FORMULAS } from '../data/formulas';
+import resourcesData from '../data/resources.json';
+
+const renderedFormulas = FORMULAS.map((f) => ({
+  ...f,
+  html: katex.renderToString(f.latex, {
+    throwOnError: false,
+    displayMode: true,
+  }),
+}));
+
+const topResources = resourcesData.items.slice(0, 8);
+---
+
+<aside class="left-tool-sidebar" aria-label="工程速查与效率挂件" data-pagefind-ignore>
+  <!-- 1. Daily / Rotating Formula Card (KaTeX) -->
+  <section class="sidebar-card sidebar-formula" id="sidebar-formula-card" data-home-card="1">
+    <div class="sidebar-card-head">
+      <h3 class="sidebar-card-title">高频公式</h3>
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <button id="formula-next-btn" type="button" class="mini-action-btn" title="换一条公式">换一条 ↻</button>
+        <button id="formula-copy-btn" type="button" class="mini-action-btn" title="复制 LaTeX">复制</button>
+      </div>
+    </div>
+
+    <div id="sidebar-formula-slides">
+      {renderedFormulas.map((f, idx) => (
+        <div
+          class="sidebar-formula-slide"
+          data-formula-idx={idx}
+          data-latex={f.latex}
+          hidden={idx !== 0}
+        >
+          <div class="sidebar-formula-meta">
+            <span class="sidebar-moment-tag">{f.category}</span>
+            <span class="sidebar-formula-name">{f.title}</span>
+          </div>
+          <div class="sidebar-formula-math" set:html={f.html} />
+          <p class="sidebar-formula-note">{f.note}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="sidebar-widget-footer">
+      <span id="formula-counter" class="sidebar-count-note">1 / {renderedFormulas.length}</span>
+      <a href="/cheatsheet/" class="more-link" style="font-size: 0.78rem;">全部公式 →</a>
+    </div>
+  </section>
+
+  <!-- 2. Mini 3-in-1 Embedded Calculator -->
+  <section class="sidebar-card sidebar-calc" id="sidebar-calc-card">
+    <div class="sidebar-card-head">
+      <h3 class="sidebar-card-title">工程速算器</h3>
+      <span class="sidebar-count-note">3 合 1</span>
+    </div>
+
+    <div class="calc-tabs" role="tablist" aria-label="工程速算模式">
+      <button type="button" class="calc-tab active" data-calc-tab="divider" role="tab" aria-selected="true">分压/ADC</button>
+      <button type="button" class="calc-tab" data-calc-tab="rc" role="tab" aria-selected="false">RC 滤波</button>
+      <button type="button" class="calc-tab" data-calc-tab="pwm" role="tab" aria-selected="false">TIM PWM</button>
+    </div>
+
+    <div class="calc-panel" data-calc-panel="divider">
+      <div class="calc-grid">
+        <label class="calc-field"><span>Vin (V)</span><input id="calc-vin" type="number" step="0.1" value="12" /></label>
+        <label class="calc-field"><span>Vref (V)</span><input id="calc-vref" type="number" step="0.1" value="3.3" /></label>
+        <label class="calc-field"><span>R1 (kΩ)</span><input id="calc-r1" type="number" step="0.1" min="0.001" value="33" /></label>
+        <label class="calc-field"><span>R2 (kΩ)</span><input id="calc-r2" type="number" step="0.1" min="0.001" value="10" /></label>
+      </div>
+      <div class="calc-result" id="calc-divider-out">
+        <div><span>Vout</span><strong id="calc-vout-val">-- V</strong></div>
+        <div><span>12-bit ADC</span><strong id="calc-adc-val">--</strong></div>
+      </div>
+      <p id="calc-adc-warn" class="calc-warn" hidden>注意：Vout 已超过 Vref，可能损坏 ADC 引脚</p>
+    </div>
+
+    <div class="calc-panel" data-calc-panel="rc" hidden>
+      <div class="calc-grid">
+        <label class="calc-field"><span>R (kΩ)</span><input id="calc-rc-r" type="number" step="0.1" min="0.001" value="10" /></label>
+        <label class="calc-field"><span>C (nF)</span><input id="calc-rc-c" type="number" step="0.1" min="0.001" value="100" /></label>
+      </div>
+      <div class="calc-result">
+        <div><span>截止频率 fc</span><strong id="calc-fc-val">--</strong></div>
+        <div><span>时间常数 τ</span><strong id="calc-tau-val">--</strong></div>
+      </div>
+    </div>
+
+    <div class="calc-panel" data-calc-panel="pwm" hidden>
+      <div class="calc-grid calc-grid-3">
+        <label class="calc-field"><span>f_TIM (MHz)</span><input id="calc-tim-clk" type="number" step="1" min="0.1" value="168" /></label>
+        <label class="calc-field"><span>PSC</span><input id="calc-tim-psc" type="number" step="1" min="0" value="83" /></label>
+        <label class="calc-field"><span>ARR</span><input id="calc-tim-arr" type="number" step="1" min="0" value="999" /></label>
+      </div>
+      <div class="calc-result">
+        <div><span>f_PWM</span><strong id="calc-pwm-val">--</strong></div>
+        <div><span>周期 T</span><strong id="calc-period-val">--</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Compact Focus Pomodoro -->
+  <section class="sidebar-card sidebar-pomodoro">
+    <div class="pomo-row">
+      <div class="pomo-left">
+        <span class="pomo-label">专注计时</span>
+        <strong id="pomo-display" class="pomo-time">25:00</strong>
+      </div>
+      <div class="pomo-actions">
+        <button id="pomo-toggle-btn" type="button" class="mini-action-btn pomo-btn-primary">开始</button>
+        <button id="pomo-reset-btn" type="button" class="mini-action-btn">重置</button>
+      </div>
+    </div>
+    <div class="pomo-track">
+      <div id="pomo-bar" class="pomo-bar"></div>
+    </div>
+  </section>
+
+  <!-- 4. Learning Resources Bookmarks (Managed via Pages CMS) -->
+  {topResources.length > 0 && (
+    <section class="sidebar-card sidebar-resources">
+      <div class="sidebar-card-head">
+        <h3 class="sidebar-card-title">学习资料</h3>
+        <a href="/cheatsheet/#resources" class="more-link" style="font-size: 0.78rem;">全部资料 →</a>
+      </div>
+      <div class="sidebar-resource-list">
+        {topResources.map((item) => (
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="sidebar-resource-item"
+          >
+            <span class="sidebar-resource-title">{item.title}</span>
+            <span class="sidebar-resource-cat">{item.category.replace('与', '/')}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</aside>
+
+<script is:inline>
+  (function () {
+    function formatFreq(hz) {
+      if (!isFinite(hz) || hz <= 0) return '--';
+      if (hz >= 1e6) return (hz / 1e6).toFixed(2) + ' MHz';
+      if (hz >= 1e3) return (hz / 1e3).toFixed(2) + ' kHz';
+      return hz.toFixed(1) + ' Hz';
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec <= 0) return '--';
+      if (sec >= 1) return sec.toFixed(2) + ' s';
+      if (sec >= 1e-3) return (sec * 1e3).toFixed(2) + ' ms';
+      if (sec >= 1e-6) return (sec * 1e6).toFixed(2) + ' μs';
+      return (sec * 1e9).toFixed(1) + ' ns';
+    }
+
+    function stopPomodoroTimer() {
+      if (window.__pomoTimer) {
+        clearInterval(window.__pomoTimer);
+        window.__pomoTimer = null;
+      }
+      window.__pomoRunning = false;
+    }
+
+    function initLeftToolSidebar() {
+      // 1. Formula Card
+      const slides = Array.from(document.querySelectorAll('#sidebar-formula-slides .sidebar-formula-slide'));
+      const nextBtn = document.getElementById('formula-next-btn');
+      const copyBtn = document.getElementById('formula-copy-btn');
+      const counter = document.getElementById('formula-counter');
+      if (slides.length > 0 && nextBtn && nextBtn.dataset.bound !== '1') {
+        let curIdx = typeof window.__sidebarFormulaIdx === 'number' ? window.__sidebarFormulaIdx % slides.length : 0;
+        const showSlide = function (idx) {
+          curIdx = (idx + slides.length) % slides.length;
+          window.__sidebarFormulaIdx = curIdx;
+          slides.forEach(function (el, i) { el.hidden = i !== curIdx; });
+          if (counter) counter.textContent = (curIdx + 1) + ' / ' + slides.length;
+        };
+        showSlide(curIdx);
+        nextBtn.dataset.bound = '1';
+        nextBtn.addEventListener('click', function () {
+          showSlide(curIdx + 1);
+        });
+        if (copyBtn && copyBtn.dataset.bound !== '1') {
+          copyBtn.dataset.bound = '1';
+          copyBtn.addEventListener('click', function () {
+            const active = slides[curIdx];
+            const tex = active ? (active.getAttribute('data-latex') || '') : '';
+            if (!tex || !navigator.clipboard) return;
+            navigator.clipboard.writeText(tex).then(function () {
+              copyBtn.textContent = '已复制';
+              setTimeout(function () { copyBtn.textContent = '复制'; }, 1400);
+              if (typeof window.__showToast === 'function') window.__showToast('已复制 LaTeX 公式');
+            }).catch(function () {});
+          });
+        }
+      }
+
+      // 2. Mini 3-in-1 Calculator
+      const calcCard = document.getElementById('sidebar-calc-card');
+      if (calcCard && calcCard.dataset.bound !== '1') {
+        calcCard.dataset.bound = '1';
+        const tabs = Array.from(calcCard.querySelectorAll('[data-calc-tab]'));
+        const panels = Array.from(calcCard.querySelectorAll('[data-calc-panel]'));
+        tabs.forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            const target = tab.getAttribute('data-calc-tab');
+            tabs.forEach(function (t) {
+              const active = t === tab;
+              t.classList.toggle('active', active);
+              t.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            panels.forEach(function (p) {
+              p.hidden = p.getAttribute('data-calc-panel') !== target;
+            });
+          });
+        });
+
+        function updateDivider() {
+          const vin = parseFloat(document.getElementById('calc-vin')?.value || '0');
+          const vref = parseFloat(document.getElementById('calc-vref')?.value || '3.3');
+          const r1 = parseFloat(document.getElementById('calc-r1')?.value || '0');
+          const r2 = parseFloat(document.getElementById('calc-r2')?.value || '0');
+          const voutEl = document.getElementById('calc-vout-val');
+          const adcEl = document.getElementById('calc-adc-val');
+          const warnEl = document.getElementById('calc-adc-warn');
+          if (!voutEl || !adcEl) return;
+          if (r1 + r2 <= 0 || vref <= 0 || isNaN(vin)) {
+            voutEl.textContent = '-- V';
+            adcEl.textContent = '--';
+            if (warnEl) warnEl.hidden = true;
+            return;
+          }
+          const vout = vin * (r2 / (r1 + r2));
+          const adc = Math.round(Math.max(0, Math.min(4095, (vout / vref) * 4095)));
+          voutEl.textContent = vout.toFixed(3) + ' V';
+          adcEl.textContent = adc + ' / 4095';
+          if (warnEl) warnEl.hidden = !(vout > vref + 0.001);
+        }
+
+        function updateRC() {
+          const rKohm = parseFloat(document.getElementById('calc-rc-r')?.value || '0');
+          const cNf = parseFloat(document.getElementById('calc-rc-c')?.value || '0');
+          const fcEl = document.getElementById('calc-fc-val');
+          const tauEl = document.getElementById('calc-tau-val');
+          if (!fcEl || !tauEl) return;
+          const r = rKohm * 1e3;
+          const c = cNf * 1e-9;
+          if (r <= 0 || c <= 0 || isNaN(r) || isNaN(c)) {
+            fcEl.textContent = '--';
+            tauEl.textContent = '--';
+            return;
+          }
+          const tau = r * c;
+          const fc = 1 / (2 * Math.PI * tau);
+          fcEl.textContent = formatFreq(fc);
+          tauEl.textContent = formatTime(tau);
+        }
+
+        function updatePWM() {
+          const clkMhz = parseFloat(document.getElementById('calc-tim-clk')?.value || '0');
+          const psc = parseFloat(document.getElementById('calc-tim-psc')?.value || '0');
+          const arr = parseFloat(document.getElementById('calc-tim-arr')?.value || '0');
+          const pwmEl = document.getElementById('calc-pwm-val');
+          const periodEl = document.getElementById('calc-period-val');
+          if (!pwmEl || !periodEl) return;
+          const denom = (psc + 1) * (arr + 1);
+          if (clkMhz <= 0 || denom <= 0 || isNaN(clkMhz)) {
+            pwmEl.textContent = '--';
+            periodEl.textContent = '--';
+            return;
+          }
+          const f = (clkMhz * 1e6) / denom;
+          pwmEl.textContent = formatFreq(f);
+          periodEl.textContent = formatTime(1 / f);
+        }
+
+        ['calc-vin', 'calc-vref', 'calc-r1', 'calc-r2'].forEach(function (id) {
+          document.getElementById(id)?.addEventListener('input', updateDivider);
+        });
+        ['calc-rc-r', 'calc-rc-c'].forEach(function (id) {
+          document.getElementById(id)?.addEventListener('input', updateRC);
+        });
+        ['calc-tim-clk', 'calc-tim-psc', 'calc-tim-arr'].forEach(function (id) {
+          document.getElementById(id)?.addEventListener('input', updatePWM);
+        });
+
+        updateDivider();
+        updateRC();
+        updatePWM();
+      }
+
+      // 3. Focus Pomodoro (25 min)
+      const TOTAL = 25 * 60;
+      const display = document.getElementById('pomo-display');
+      const toggleBtn = document.getElementById('pomo-toggle-btn');
+      const resetBtn = document.getElementById('pomo-reset-btn');
+      const bar = document.getElementById('pomo-bar');
+      if (display && toggleBtn && resetBtn && toggleBtn.dataset.bound !== '1') {
+        toggleBtn.dataset.bound = '1';
+        if (typeof window.__pomoRemain !== 'number') window.__pomoRemain = TOTAL;
+
+        const renderPomo = function () {
+          const d = document.getElementById('pomo-display');
+          const b = document.getElementById('pomo-bar');
+          const t = document.getElementById('pomo-toggle-btn');
+          const rem = Math.max(0, window.__pomoRemain);
+          const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+          const ss = String(rem % 60).padStart(2, '0');
+          if (d) d.textContent = mm + ':' + ss;
+          if (b) b.style.width = (((TOTAL - rem) / TOTAL) * 100).toFixed(2) + '%';
+          if (t) t.textContent = window.__pomoRunning ? '暂停' : (rem === 0 ? '已完成' : '开始');
+        };
+
+        renderPomo();
+
+        toggleBtn.addEventListener('click', function () {
+          if (window.__pomoRunning) {
+            stopPomodoroTimer();
+            renderPomo();
+            return;
+          }
+          if (window.__pomoRemain <= 0) window.__pomoRemain = TOTAL;
+          window.__pomoRunning = true;
+          renderPomo();
+          window.__pomoTimer = setInterval(function () {
+            window.__pomoRemain -= 1;
+            if (window.__pomoRemain <= 0) {
+              window.__pomoRemain = 0;
+              stopPomodoroTimer();
+              if (typeof window.__showToast === 'function') window.__showToast('专注 25 分钟完成，休息一下吧');
+            }
+            renderPomo();
+          }, 1000);
+        });
+
+        resetBtn.addEventListener('click', function () {
+          stopPomodoroTimer();
+          window.__pomoRemain = TOTAL;
+          renderPomo();
+        });
+      }
+    }
+
+    initLeftToolSidebar();
+    if (!window.__sidebarWidgetsBound) {
+      window.__sidebarWidgetsBound = true;
+      document.addEventListener('astro:page-load', initLeftToolSidebar);
+      document.addEventListener('astro:before-swap', stopPomodoroTimer);
+    }
+  })();
+</script>

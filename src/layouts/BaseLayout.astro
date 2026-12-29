@@ -2,6 +2,8 @@
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../site.config';
+import siteDiy from '../data/site-diy.json';
+import SocialComposerModal from '../components/SocialComposerModal.astro';
 
 interface Props {
   title?: string;
@@ -25,10 +27,24 @@ function isActive(href: string): boolean {
   if (href === '/') return pathname === '/';
   return pathname.startsWith(href);
 }
+
+const mainNavItems = SITE.nav.filter((i) => i.href !== '/search/');
+const activeNavIndex = mainNavItems.findIndex((i) => isActive(i.href));
+const currentNavIndex = activeNavIndex >= 0 ? activeNavIndex : 0;
+const prevNav = mainNavItems[(currentNavIndex - 1 + mainNavItems.length) % mainNavItems.length];
+const nextNav = mainNavItems[(currentNavIndex + 1) % mainNavItems.length];
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html
+  lang="zh-CN"
+  data-default-accent={siteDiy.defaultAccent}
+  data-default-radius={String(siteDiy.defaultRadius)}
+  data-default-bg={siteDiy.bgImage}
+  data-default-bg-gallery={JSON.stringify(siteDiy.bgGallery ?? [])}
+  data-default-overlay={String(siteDiy.bgOverlay)}
+  data-default-card-opacity={String(siteDiy.cardOpacity)}
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -56,6 +72,42 @@ function isActive(href: string): boolean {
 
     <script is:inline>
       (function () {
+        function sanitizeBgUrl(raw) {
+          if (!raw || typeof raw !== 'string') return '';
+          const trimmed = raw.trim();
+          if (!trimmed) return '';
+          const isSafe =
+            trimmed.startsWith('https://') ||
+            trimmed.startsWith('http://') ||
+            trimmed.startsWith('/') ||
+            trimmed.startsWith('data:image/');
+          if (!isSafe) return '';
+          return trimmed.replace(/["'\\\r\n]/g, '');
+        }
+        window.__sanitizeBgUrl = sanitizeBgUrl;
+
+        function getWallpaperList() {
+          const root = document.documentElement;
+          const out = [];
+          const pushUnique = function (raw) {
+            const safe = sanitizeBgUrl(raw);
+            if (safe && out.indexOf(safe) === -1) out.push(safe);
+          };
+          pushUnique(root.dataset.defaultBg || '');
+          try {
+            const dg = JSON.parse(root.dataset.defaultBgGallery || '[]');
+            if (Array.isArray(dg)) dg.forEach(pushUnique);
+          } catch (e) {}
+          try {
+            const lg = JSON.parse(localStorage.getItem('wuliaole_bg_gallery') || '[]');
+            if (Array.isArray(lg)) lg.forEach(pushUnique);
+            const legacy = localStorage.getItem('wuliaole_bg_url');
+            if (legacy) pushUnique(legacy);
+          } catch (e) {}
+          return out;
+        }
+        window.__getWallpaperList = getWallpaperList;
+
         function applyAppearance() {
           const root = document.documentElement;
           try {
@@ -64,31 +116,66 @@ function isActive(href: string): boolean {
               'data-theme',
               saved === 'light' || saved === 'dark' ? saved : 'dark'
             );
-            const accent = localStorage.getItem('wuliaole_accent');
-            if (accent === 'green' || accent === 'amber' || accent === 'violet' || accent === 'blue') {
+
+            const defaultAccent = root.dataset.defaultAccent || 'blue';
+            const savedAccent = localStorage.getItem('wuliaole_accent');
+            const accent =
+              savedAccent === 'green' || savedAccent === 'amber' || savedAccent === 'violet' || savedAccent === 'blue'
+                ? savedAccent
+                : defaultAccent;
+            if (accent === 'green' || accent === 'amber' || accent === 'violet') {
               root.setAttribute('data-accent', accent);
             } else {
               root.removeAttribute('data-accent');
             }
+
             const font = localStorage.getItem('wuliaole_font');
             if (font === 'serif') root.setAttribute('data-font', 'serif');
             else root.removeAttribute('data-font');
-            const radius = parseInt(localStorage.getItem('wuliaole_radius') || '', 10);
-            if (!isNaN(radius) && radius >= 6 && radius <= 18) {
-              root.style.setProperty('--radius', radius + 'px');
+
+            const defaultRadius = parseInt(root.dataset.defaultRadius || '12', 10);
+            const savedRadius = parseInt(localStorage.getItem('wuliaole_radius') || '', 10);
+            const radius = !isNaN(savedRadius) && savedRadius >= 6 && savedRadius <= 18
+              ? savedRadius
+              : (!isNaN(defaultRadius) && defaultRadius >= 6 && defaultRadius <= 18 ? defaultRadius : 12);
+            root.style.setProperty('--radius', radius + 'px');
+
+            const defaultOverlay = parseInt(root.dataset.defaultOverlay || '82', 10);
+            const savedOverlay = parseInt(localStorage.getItem('wuliaole_bg_overlay') || '', 10);
+            const overlayPct = !isNaN(savedOverlay) && savedOverlay >= 40 && savedOverlay <= 95
+              ? savedOverlay
+              : (!isNaN(defaultOverlay) && defaultOverlay >= 40 && defaultOverlay <= 95 ? defaultOverlay : 82);
+
+            const defaultCardOp = parseInt(root.dataset.defaultCardOpacity || '86', 10);
+            const cardOp = !isNaN(defaultCardOp) && defaultCardOp >= 65 && defaultCardOp <= 100 ? defaultCardOp : 86;
+            root.style.setProperty('--card-glass-alpha', (cardOp / 100).toFixed(2));
+            root.style.setProperty('--site-bg-overlay', (overlayPct / 100).toFixed(2));
+
+            const cleared = localStorage.getItem('wuliaole_bg_cleared') === '1';
+            const list = getWallpaperList();
+            let idx = parseInt(localStorage.getItem('wuliaole_bg_index') || '0', 10);
+            if (isNaN(idx) || idx < 0 || idx >= list.length) idx = 0;
+            const activeBg = cleared ? '' : (list[idx] || '');
+
+            if (activeBg) {
+              root.setAttribute('data-has-wallpaper', '1');
+              root.style.setProperty('--site-bg-image', 'url("' + activeBg + '")');
             } else {
-              root.style.removeProperty('--radius');
+              root.removeAttribute('data-has-wallpaper');
+              root.style.removeProperty('--site-bg-image');
             }
           } catch (e) {
             root.setAttribute('data-theme', 'dark');
           }
         }
+        window.__applyAppearance = applyAppearance;
         applyAppearance();
         document.addEventListener('astro:after-swap', applyAppearance);
       })();
     </script>
   </head>
   <body>
+    <div id="site-wallpaper" class="site-wallpaper" aria-hidden="true"></div>
     <a href="#main-content" class="skip-link">跳至正文</a>
 
     <div id="reading-progress" class="reading-progress-track" aria-hidden="true">
@@ -114,6 +201,17 @@ function isActive(href: string): boolean {
         </nav>
 
         <div class="nav-actions">
+          <button
+            id="nav-compose-btn"
+            class="compose-trigger"
+            type="button"
+            data-open-composer="moment"
+            title="发动态 / 写文章 / 换装同步"
+          >
+            <span class="compose-dot" aria-hidden="true"></span>
+            <span>+ 发布</span>
+          </button>
+
           <a href="/search/" class="search-trigger" aria-label="全站搜索 (Ctrl+K)">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8" />
@@ -234,6 +332,44 @@ function isActive(href: string): boolean {
           <input id="radius-slider" class="radius-slider" type="range" min="6" max="18" step="1" value="12" />
         </div>
 
+        <div class="appearance-group wallpaper-group">
+          <span class="appearance-label">自定义背景壁纸（本地预览 / DIY）</span>
+          <div class="wallpaper-actions">
+            <input id="bg-file-input" type="file" accept="image/*" multiple hidden />
+            <button id="bg-upload-btn" type="button" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.82rem;">上传图片（可多选）</button>
+            <button id="bg-clear-btn" type="button" class="btn" style="padding: 6px 12px; font-size: 0.82rem;">清除壁纸</button>
+          </div>
+          <div class="wallpaper-url-row">
+            <input
+              id="bg-url-input"
+              class="wallpaper-url-input"
+              type="url"
+              placeholder="或粘贴图片链接 https://..."
+              autocomplete="off"
+            />
+            <button id="bg-url-apply-btn" type="button" class="btn" style="padding: 6px 12px; font-size: 0.82rem; flex-shrink: 0;">应用链接</button>
+          </div>
+          <div class="wallpaper-gallery-row">
+            <span id="bg-gallery-count" class="sidebar-count-note">壁纸库：0 张</span>
+            <div style="display: flex; gap: 6px;">
+              <button id="bg-prev-btn" type="button" class="mini-action-btn">上一张</button>
+              <button id="bg-next-btn" type="button" class="mini-action-btn">下一张</button>
+            </div>
+          </div>
+          <div id="bg-gallery-thumbs" class="wallpaper-thumbs" aria-label="已添加壁纸列表"></div>
+          <div class="wallpaper-slider-wrap">
+            <label class="appearance-label" for="bg-overlay-slider" style="margin: 0;">
+              遮罩浓度：<strong id="bg-overlay-val">82%</strong>
+            </label>
+            <input id="bg-overlay-slider" class="radius-slider" type="range" min="40" max="95" step="1" value="82" />
+          </div>
+          <p class="wallpaper-hint">
+            本地上传仅保存在当前浏览器预览；如需对所有访客永久生效，请前往
+            <a href="https://app.pagescms.org/" target="_blank" rel="noopener noreferrer">Pages CMS → 网站 DIY 外观与资料</a>
+            上传壁纸与头像。
+          </p>
+        </div>
+
         <div style="display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--border);">
           <button id="appearance-reset" type="button" class="btn" style="padding: 6px 12px; font-size: 0.82rem;">恢复默认</button>
         </div>
@@ -248,14 +384,14 @@ function isActive(href: string): boolean {
       <div class="search-modal-body">
         <p class="cmd-section-title">快捷指令</p>
         <div class="cmd-actions">
+          <button type="button" class="cmd-btn" data-cmd="compose">+ 发布 / 写作</button>
           <button type="button" class="cmd-btn" data-cmd="theme">切换明暗主题</button>
           <button type="button" class="cmd-btn" data-cmd="appearance">外观设置</button>
           <button type="button" class="cmd-btn" data-cmd="email" data-email={SITE.about.emailAddress}>复制邮箱</button>
-          <a href="/studio/" class="cmd-btn" data-cmd-close>写作台</a>
-          <a href="/arcade/" class="cmd-btn" data-cmd-close>极客休闲区</a>
+          <a href="/cheatsheet/" class="cmd-btn" data-cmd-close>公式速查</a>
           <a href="/moments/" class="cmd-btn" data-cmd-close>实验动态</a>
           <a href="/docs/" class="cmd-btn" data-cmd-close>知识库</a>
-          <a href="/about/" class="cmd-btn" data-cmd-close>关于我</a>
+          <a href="/arcade/" class="cmd-btn" data-cmd-close>极客休闲区</a>
         </div>
         <p class="cmd-section-title">全文检索（Pagefind 离线索引）</p>
         <div id="modal-search-host"></div>
@@ -275,6 +411,47 @@ function isActive(href: string): boolean {
     </dialog>
 
     <div id="site-toast" class="site-toast" popover="manual" role="status" aria-live="polite" data-pagefind-ignore></div>
+
+    <SocialComposerModal />
+
+    <div id="wallpaper-restore-pill" class="wallpaper-restore-pill" role="region" aria-label="沉浸赏图模式提示" data-pagefind-ignore>
+      <span>沉浸赏图模式 · 向下滚动或按 ESC 恢复</span>
+      <button id="wallpaper-restore-btn" type="button" class="wallpaper-restore-btn">恢复</button>
+    </div>
+
+    <div id="edge-nav-left" class="edge-nav edge-nav-left" data-pagefind-ignore>
+      <a
+        id="edge-nav-left-link"
+        class="edge-nav-btn"
+        href={prevNav.href}
+        data-default-sub="上一栏目"
+        data-default-title={prevNav.label}
+        aria-label={`切换到 ${prevNav.label}`}
+      >
+        <span class="edge-nav-arrow" aria-hidden="true">‹</span>
+        <span class="edge-nav-text">
+          <span class="edge-nav-sub">上一栏目</span>
+          <span class="edge-nav-title">{prevNav.label}</span>
+        </span>
+      </a>
+    </div>
+
+    <div id="edge-nav-right" class="edge-nav edge-nav-right" data-pagefind-ignore>
+      <a
+        id="edge-nav-right-link"
+        class="edge-nav-btn"
+        href={nextNav.href}
+        data-default-sub="下一栏目"
+        data-default-title={nextNav.label}
+        aria-label={`切换到 ${nextNav.label}`}
+      >
+        <span class="edge-nav-text" style="text-align: right;">
+          <span class="edge-nav-sub">下一栏目</span>
+          <span class="edge-nav-title">{nextNav.label}</span>
+        </span>
+        <span class="edge-nav-arrow" aria-hidden="true">›</span>
+      </a>
+    </div>
 
     <footer class="site-footer">
       <div class="footer-inner" style="flex-direction: column; gap: 8px;">
@@ -385,6 +562,8 @@ function isActive(href: string): boolean {
           const font = root.getAttribute('data-font') || 'sans';
           const radiusRaw = parseInt(getComputedStyle(root).getPropertyValue('--radius') || '12', 10);
           const radius = isNaN(radiusRaw) ? 12 : radiusRaw;
+          const overlayRaw = Math.round(parseFloat(getComputedStyle(root).getPropertyValue('--site-bg-overlay') || '0.82') * 100);
+          const overlay = isNaN(overlayRaw) ? 82 : Math.max(40, Math.min(95, overlayRaw));
 
           document.querySelectorAll('[data-set-accent]').forEach(function (btn) {
             btn.classList.toggle('active', btn.getAttribute('data-set-accent') === accent);
@@ -396,6 +575,187 @@ function isActive(href: string): boolean {
           const val = document.getElementById('radius-val');
           if (slider) slider.value = String(radius);
           if (val) val.textContent = radius + 'px';
+
+          const overlaySlider = document.getElementById('bg-overlay-slider');
+          const overlayVal = document.getElementById('bg-overlay-val');
+          if (overlaySlider) overlaySlider.value = String(overlay);
+          if (overlayVal) overlayVal.textContent = overlay + '%';
+
+          const galleryCountEl = document.getElementById('bg-gallery-count');
+          const thumbsHost = document.getElementById('bg-gallery-thumbs');
+          if (typeof window.__getWallpaperList === 'function') {
+            const list = window.__getWallpaperList();
+            let cleared = false;
+            let idx = 0;
+            let localList = [];
+            try {
+              cleared = localStorage.getItem('wuliaole_bg_cleared') === '1';
+              idx = parseInt(localStorage.getItem('wuliaole_bg_index') || '0', 10);
+              const parsed = JSON.parse(localStorage.getItem('wuliaole_bg_gallery') || '[]');
+              if (Array.isArray(parsed)) localList = parsed.filter(Boolean);
+              const legacy = localStorage.getItem('wuliaole_bg_url');
+              if (legacy && localList.indexOf(legacy) === -1) localList.push(legacy);
+            } catch (e) {}
+            if (isNaN(idx) || idx < 0 || idx >= list.length) idx = 0;
+
+            if (galleryCountEl) {
+              galleryCountEl.textContent = list.length === 0
+                ? '壁纸库：0 张'
+                : (cleared ? '壁纸库：' + list.length + ' 张（已隐藏）' : '壁纸库：' + (idx + 1) + ' / ' + list.length + ' 张');
+            }
+
+            if (thumbsHost) {
+              thumbsHost.innerHTML = '';
+              list.forEach(function (src, i) {
+                const wrap = document.createElement('div');
+                wrap.className = 'wallpaper-thumb' + (!cleared && i === idx ? ' active' : '');
+                wrap.style.backgroundImage = 'url("' + src + '")';
+                wrap.setAttribute('role', 'button');
+                wrap.setAttribute('tabindex', '0');
+                wrap.setAttribute('title', '切换到第 ' + (i + 1) + ' 张壁纸');
+                const selectThumb = function () {
+                  try {
+                    localStorage.setItem('wuliaole_bg_index', String(i));
+                    localStorage.removeItem('wuliaole_bg_cleared');
+                  } catch (e) {}
+                  if (typeof window.__applyAppearance === 'function') window.__applyAppearance();
+                  syncAppearanceControls();
+                };
+                wrap.addEventListener('click', selectThumb);
+                wrap.addEventListener('keydown', function (ev) {
+                  if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    selectThumb();
+                  }
+                });
+
+                if (localList.indexOf(src) !== -1) {
+                  const del = document.createElement('button');
+                  del.type = 'button';
+                  del.className = 'wallpaper-thumb-del';
+                  del.textContent = '×';
+                  del.setAttribute('aria-label', '移除第 ' + (i + 1) + ' 张壁纸');
+                  del.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    removeWallpaperFromGallery(src);
+                    if (typeof window.__applyAppearance === 'function') window.__applyAppearance();
+                    syncAppearanceControls();
+                    if (typeof window.__showToast === 'function') window.__showToast('已移除该壁纸');
+                  });
+                  wrap.appendChild(del);
+                }
+
+                thumbsHost.appendChild(wrap);
+              });
+            }
+          }
+
+          const urlInput = document.getElementById('bg-url-input');
+          if (urlInput) {
+            try {
+              const list = typeof window.__getWallpaperList === 'function' ? window.__getWallpaperList() : [];
+              const idx = Math.max(0, parseInt(localStorage.getItem('wuliaole_bg_index') || '0', 10) || 0);
+              const cur = list[idx] || '';
+              urlInput.value = cur.startsWith('data:') ? '' : cur;
+            } catch (e) {}
+          }
+        }
+
+        function removeWallpaperFromGallery(src) {
+          let localList = [];
+          try {
+            const parsed = JSON.parse(localStorage.getItem('wuliaole_bg_gallery') || '[]');
+            if (Array.isArray(parsed)) localList = parsed.filter(Boolean);
+            const legacy = localStorage.getItem('wuliaole_bg_url');
+            if (legacy && localList.indexOf(legacy) === -1) localList.unshift(legacy);
+            localList = localList.filter(function (u) { return u !== src; });
+            localStorage.setItem('wuliaole_bg_gallery', JSON.stringify(localList));
+            localStorage.removeItem('wuliaole_bg_url');
+            const merged = typeof window.__getWallpaperList === 'function' ? window.__getWallpaperList() : [];
+            let idx = parseInt(localStorage.getItem('wuliaole_bg_index') || '0', 10) || 0;
+            if (idx >= merged.length) idx = Math.max(0, merged.length - 1);
+            localStorage.setItem('wuliaole_bg_index', String(idx));
+          } catch (e) {}
+        }
+
+        function addWallpaperToGallery(url) {
+          const safe = typeof window.__sanitizeBgUrl === 'function' ? window.__sanitizeBgUrl(url) : '';
+          if (!safe) return false;
+          let localList = [];
+          try {
+            const parsed = JSON.parse(localStorage.getItem('wuliaole_bg_gallery') || '[]');
+            if (Array.isArray(parsed)) localList = parsed.filter(Boolean);
+            const legacy = localStorage.getItem('wuliaole_bg_url');
+            if (legacy) {
+              const safeLegacy = typeof window.__sanitizeBgUrl === 'function' ? window.__sanitizeBgUrl(legacy) : '';
+              if (safeLegacy && localList.indexOf(safeLegacy) === -1) localList.unshift(safeLegacy);
+            }
+          } catch (e) {}
+          localList = localList.filter(function (u) { return u !== safe; });
+          localList.push(safe);
+          if (localList.length > 8) localList = localList.slice(localList.length - 8);
+          localStorage.setItem('wuliaole_bg_gallery', JSON.stringify(localList));
+          localStorage.removeItem('wuliaole_bg_url');
+          localStorage.removeItem('wuliaole_bg_cleared');
+          const merged = typeof window.__getWallpaperList === 'function' ? window.__getWallpaperList() : [safe];
+          const newIdx = merged.indexOf(safe);
+          localStorage.setItem('wuliaole_bg_index', String(newIdx >= 0 ? newIdx : 0));
+          return true;
+        }
+
+        window.__cycleWallpaper = function (dir) {
+          const list = typeof window.__getWallpaperList === 'function' ? window.__getWallpaperList() : [];
+          if (list.length === 0) {
+            if (typeof window.__showToast === 'function') window.__showToast('暂无壁纸，请先在外观设置或 Pages CMS 添加');
+            return;
+          }
+          if (list.length === 1) {
+            try { localStorage.removeItem('wuliaole_bg_cleared'); } catch (e) {}
+            if (typeof window.__applyAppearance === 'function') window.__applyAppearance();
+            syncAppearanceControls();
+            if (typeof window.__showToast === 'function') window.__showToast('当前仅 1 张壁纸，可在外观设置或 Pages CMS 添加更多壁纸');
+            return;
+          }
+          let cur = 0;
+          try {
+            cur = parseInt(localStorage.getItem('wuliaole_bg_index') || '0', 10);
+          } catch (e) {}
+          if (isNaN(cur) || cur < 0 || cur >= list.length) cur = 0;
+          const next = (cur + (dir >= 0 ? 1 : -1) + list.length) % list.length;
+          try {
+            localStorage.setItem('wuliaole_bg_index', String(next));
+            localStorage.removeItem('wuliaole_bg_cleared');
+          } catch (e) {}
+          if (typeof window.__applyAppearance === 'function') window.__applyAppearance();
+          syncAppearanceControls();
+          if (typeof window.__showToast === 'function') window.__showToast('已切换壁纸 ' + (next + 1) + ' / ' + list.length);
+        };
+
+        function compressImageToDataUrl(file, maxWidth, quality, cb) {
+          const reader = new FileReader();
+          reader.onerror = function () { cb(null); };
+          reader.onload = function () {
+            const img = new Image();
+            img.onerror = function () { cb(null); };
+            img.onload = function () {
+              const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) { cb(null); return; }
+              ctx.drawImage(img, 0, 0, w, h);
+              try {
+                cb(canvas.toDataURL('image/jpeg', quality));
+              } catch (e) {
+                cb(null);
+              }
+            };
+            img.src = String(reader.result || '');
+          };
+          reader.readAsDataURL(file);
         }
 
         function bindAppearanceModal() {
@@ -403,6 +763,14 @@ function isActive(href: string): boolean {
           const closeBtn = document.getElementById('appearance-close');
           const resetBtn = document.getElementById('appearance-reset');
           const slider = document.getElementById('radius-slider');
+          const bgUploadBtn = document.getElementById('bg-upload-btn');
+          const bgFileInput = document.getElementById('bg-file-input');
+          const bgClearBtn = document.getElementById('bg-clear-btn');
+          const bgUrlInput = document.getElementById('bg-url-input');
+          const bgUrlApplyBtn = document.getElementById('bg-url-apply-btn');
+          const bgOverlaySlider = document.getElementById('bg-overlay-slider');
+          const bgPrevBtn = document.getElementById('bg-prev-btn');
+          const bgNextBtn = document.getElementById('bg-next-btn');
 
           ['fab-settings', 'nav-settings-btn'].forEach(function (id) {
             const trigger = document.getElementById(id);
@@ -464,18 +832,146 @@ function isActive(href: string): boolean {
             });
           }
 
+          if (bgUploadBtn && bgFileInput && bgUploadBtn.dataset.bound !== '1') {
+            bgUploadBtn.dataset.bound = '1';
+            bgUploadBtn.addEventListener('click', function () {
+              bgFileInput.value = '';
+              bgFileInput.click();
+            });
+          }
+
+          if (bgFileInput && bgFileInput.dataset.bound !== '1') {
+            bgFileInput.dataset.bound = '1';
+            bgFileInput.addEventListener('change', function () {
+              const files = Array.from(bgFileInput.files || []).filter(function (f) {
+                return f && f.type && f.type.startsWith('image/');
+              });
+              if (files.length === 0) {
+                if (typeof window.__showToast === 'function') window.__showToast('请选择图片文件');
+                return;
+              }
+              let added = 0;
+              let failed = 0;
+              const processNext = function (i) {
+                if (i >= files.length) {
+                  if (typeof window.__applyAppearance === 'function') window.__applyAppearance();
+                  syncAppearanceControls();
+                  const total = typeof window.__getWallpaperList === 'function' ? window.__getWallpaperList().length : added;
+                  if (typeof window.__showToast === 'function') {
+                    if (added > 0 && failed === 0) window.__showToast('已添加 ' + added + ' 张壁纸（当前共 ' + total + ' 张）');
+                    else if (added > 0 && failed > 0) window.__showToast('已添加 ' + added + ' 张，' + failed + ' 张超出浏览器缓存');
+                    else window.__showToast('图片过大超出浏览器缓存，请使用图片链接或 Pages CMS 上传');
+                  }
+                  return;
+                }
+                const file = files[i];
+                compressImageToDataUrl(file, 1440, 0.74, function (dataUrl) {
+                  if (!dataUrl) {
+                    failed += 1;
+                    processNext(i + 1);
+                    return;
+                  }
+                  try {
+                    addWallpaperToGallery(dataUrl);
+                    added += 1;
+                    processNext(i + 1);
+                  } catch (err) {
+                    compressImageToDataUrl(file, 1080, 0.62, function (smallerUrl) {
+                      if (!smallerUrl) {
+                        failed += 1;
+                        processNext(i + 1);
+                        return;
+                      }
+                      try {
+                        addWallpaperToGallery(smallerUrl);
+                        added += 1;
+                      } catch (err2) {
+                        failed += 1;
+                      }
+                      processNext(i + 1);
+                    });
+                  }
+                });
+              };
+              processNext(0);
+            });
+          }
+
+          if (bgUrlApplyBtn && bgUrlInput && bgUrlApplyBtn.dataset.bound !== '1') {
+            bgUrlApplyBtn.dataset.bound = '1';
+            bgUrlApplyBtn.addEventListener('click', function () {
+              const raw = bgUrlInput.value.trim();
+              const safe = typeof window.__sanitizeBgUrl === 'function' ? window.__sanitizeBgUrl(raw) : '';
+              if (!safe) {
+                if (typeof window.__showToast === 'function') window.__showToast('请输入有效的 http(s):// 或 / 站内图片链接');
+                return;
+              }
+              try {
+                addWallpaperToGallery(safe);
+              } catch (e) {}
+              if (typeof window.__applyAppearance === 'function') window.__applyAppearance();
+              syncAppearanceControls();
+              if (typeof window.__showToast === 'function') window.__showToast('已加入壁纸库并应用链接');
+            });
+          }
+
+          if (bgPrevBtn && bgPrevBtn.dataset.bound !== '1') {
+            bgPrevBtn.dataset.bound = '1';
+            bgPrevBtn.addEventListener('click', function () {
+              if (typeof window.__cycleWallpaper === 'function') window.__cycleWallpaper(-1);
+            });
+          }
+
+          if (bgNextBtn && bgNextBtn.dataset.bound !== '1') {
+            bgNextBtn.dataset.bound = '1';
+            bgNextBtn.addEventListener('click', function () {
+              if (typeof window.__cycleWallpaper === 'function') window.__cycleWallpaper(1);
+            });
+          }
+
+          if (bgClearBtn && bgClearBtn.dataset.bound !== '1') {
+            bgClearBtn.dataset.bound = '1';
+            bgClearBtn.addEventListener('click', function () {
+              try {
+                localStorage.setItem('wuliaole_bg_cleared', '1');
+                localStorage.removeItem('wuliaole_bg_url');
+                localStorage.removeItem('wuliaole_bg_gallery');
+                localStorage.removeItem('wuliaole_bg_index');
+              } catch (e) {}
+              if (bgUrlInput) bgUrlInput.value = '';
+              if (typeof window.__applyAppearance === 'function') window.__applyAppearance();
+              syncAppearanceControls();
+              if (typeof window.__showToast === 'function') window.__showToast('已清除自定义壁纸');
+            });
+          }
+
+          if (bgOverlaySlider && bgOverlaySlider.dataset.bound !== '1') {
+            bgOverlaySlider.dataset.bound = '1';
+            bgOverlaySlider.addEventListener('input', function () {
+              const pct = parseInt(bgOverlaySlider.value || '82', 10);
+              document.documentElement.style.setProperty('--site-bg-overlay', (pct / 100).toFixed(2));
+              const valEl = document.getElementById('bg-overlay-val');
+              if (valEl) valEl.textContent = pct + '%';
+              try { localStorage.setItem('wuliaole_bg_overlay', String(pct)); } catch (e) {}
+            });
+          }
+
           if (resetBtn && resetBtn.dataset.bound !== '1') {
             resetBtn.dataset.bound = '1';
             resetBtn.addEventListener('click', function () {
-              document.documentElement.removeAttribute('data-accent');
-              document.documentElement.removeAttribute('data-font');
-              document.documentElement.style.removeProperty('--radius');
               try {
                 localStorage.removeItem('wuliaole_accent');
                 localStorage.removeItem('wuliaole_font');
                 localStorage.removeItem('wuliaole_radius');
+                localStorage.removeItem('wuliaole_bg_url');
+                localStorage.removeItem('wuliaole_bg_gallery');
+                localStorage.removeItem('wuliaole_bg_index');
+                localStorage.removeItem('wuliaole_bg_cleared');
+                localStorage.removeItem('wuliaole_bg_overlay');
               } catch (e) {}
+              if (typeof window.__applyAppearance === 'function') window.__applyAppearance();
               syncAppearanceControls();
+              if (typeof window.__showToast === 'function') window.__showToast('已恢复默认外观设置');
             });
           }
         }
@@ -655,7 +1151,10 @@ function isActive(href: string): boolean {
             btn.dataset.bound = '1';
             btn.addEventListener('click', function () {
               const cmd = btn.getAttribute('data-cmd');
-              if (cmd === 'theme') {
+              if (cmd === 'compose') {
+                if (searchDialog && searchDialog.open) searchDialog.close();
+                if (typeof window.__openComposer === 'function') window.__openComposer('moment');
+              } else if (cmd === 'theme') {
                 const toggle = document.getElementById('theme-toggle');
                 if (toggle) toggle.click();
                 window.__showToast('已切换明暗主题');
@@ -865,6 +1364,276 @@ function isActive(href: string): boolean {
           update();
         }
 
+        function initWallpaperShowcase() {
+          if (window.__wallpaperShowcaseBound) return;
+          window.__wallpaperShowcaseBound = true;
+
+          let revealTarget = 0;
+          let revealCurrent = 0;
+          let rafId = null;
+
+          function isHomePage() {
+            return location.pathname === '/' || location.pathname === '/index.html';
+          }
+
+          function applyReveal(val) {
+            const root = document.documentElement;
+            root.style.setProperty('--wallpaper-reveal', val.toFixed(4));
+            if (val > 0.15) root.setAttribute('data-wallpaper-showcase', '1');
+            else root.removeAttribute('data-wallpaper-showcase');
+            if (val > 0.8) root.setAttribute('data-wallpaper-full', '1');
+            else root.removeAttribute('data-wallpaper-full');
+            if (typeof window.__syncEdgeNavMode === 'function') window.__syncEdgeNavMode();
+          }
+
+          function step() {
+            const diff = revealTarget - revealCurrent;
+            if (Math.abs(diff) < 0.004) {
+              revealCurrent = revealTarget;
+              applyReveal(revealCurrent);
+              rafId = null;
+              return;
+            }
+            revealCurrent += diff * 0.18;
+            applyReveal(revealCurrent);
+            rafId = requestAnimationFrame(step);
+          }
+
+          function setTarget(next) {
+            revealTarget = Math.max(0, Math.min(1, next));
+            if (rafId === null) {
+              rafId = requestAnimationFrame(step);
+            }
+          }
+
+          window.__resetWallpaperShowcase = function () {
+            if (revealTarget !== 0 || revealCurrent !== 0) setTarget(0);
+          };
+
+          window.addEventListener('wheel', function (e) {
+            if (!isHomePage()) return;
+            const root = document.documentElement;
+            if (root.getAttribute('data-has-wallpaper') !== '1') return;
+            if (document.querySelector('dialog[open]')) return;
+            const sidebar = e.target && e.target.closest ? e.target.closest('.left-tool-sidebar, .blog-sidebar') : null;
+            if (sidebar && getComputedStyle(sidebar).position === 'sticky' && sidebar.scrollHeight > sidebar.clientHeight + 2) {
+              const firstIsHome = sidebar.firstElementChild && sidebar.firstElementChild.getAttribute('data-home-card') === '1';
+              const atHomeTop = Boolean(firstIsHome && sidebar.scrollTop <= 1);
+              if (!(e.deltaY < 0 && atHomeTop)) return;
+            }
+            const atTop = (window.scrollY || document.documentElement.scrollTop || 0) <= 2;
+            if (atTop && e.deltaY < 0) {
+              e.preventDefault();
+              setTarget(revealTarget + Math.min(0.24, Math.abs(e.deltaY) / 420));
+            } else if (revealTarget > 0.005 && e.deltaY > 0) {
+              e.preventDefault();
+              setTarget(revealTarget - Math.min(0.28, Math.abs(e.deltaY) / 360));
+            }
+          }, { passive: false });
+
+          window.addEventListener('scroll', function () {
+            if ((window.scrollY || 0) > 12 && revealTarget > 0) {
+              setTarget(0);
+            }
+          }, { passive: true });
+
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && revealTarget > 0) {
+              setTarget(0);
+            }
+          });
+
+          document.addEventListener('click', function (e) {
+            const btn = e.target && e.target.closest ? e.target.closest('#wallpaper-restore-btn') : null;
+            if (btn) {
+              setTarget(0);
+              return;
+            }
+            if (revealCurrent > 0.65 && e.target && (e.target === document.body || e.target === document.documentElement || e.target.id === 'site-wallpaper')) {
+              setTarget(0);
+            }
+          });
+
+          document.addEventListener('astro:page-load', function () {
+            if (!isHomePage() && (revealTarget !== 0 || revealCurrent !== 0)) {
+              revealTarget = 0;
+              revealCurrent = 0;
+              if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+              }
+              applyReveal(0);
+            }
+          });
+
+          document.addEventListener('astro:before-swap', function () {
+            revealTarget = 0;
+            revealCurrent = 0;
+            if (rafId !== null) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            applyReveal(0);
+          });
+        }
+
+        function initEdgeNav() {
+          window.__syncEdgeNavMode = function () {
+            const isShowcase = document.documentElement.getAttribute('data-wallpaper-showcase') === '1';
+            const leftLink = document.getElementById('edge-nav-left-link');
+            const rightLink = document.getElementById('edge-nav-right-link');
+            [
+              { el: leftLink, sub: '切换壁纸', title: '上一张' },
+              { el: rightLink, sub: '切换壁纸', title: '下一张' },
+            ].forEach(function (item) {
+              if (!item.el) return;
+              const subEl = item.el.querySelector('.edge-nav-sub');
+              const titleEl = item.el.querySelector('.edge-nav-title');
+              if (subEl) subEl.textContent = isShowcase ? item.sub : (item.el.getAttribute('data-default-sub') || '');
+              if (titleEl) titleEl.textContent = isShowcase ? item.title : (item.el.getAttribute('data-default-title') || '');
+            });
+          };
+
+          window.__syncEdgeNavMode();
+
+          ['edge-nav-left-link', 'edge-nav-right-link'].forEach(function (id) {
+            const link = document.getElementById(id);
+            if (!link || link.dataset.edgeClickBound === '1') return;
+            link.dataset.edgeClickBound = '1';
+            link.addEventListener('click', function (e) {
+              if (document.documentElement.getAttribute('data-wallpaper-showcase') === '1') {
+                e.preventDefault();
+                if (typeof window.__cycleWallpaper === 'function') {
+                  window.__cycleWallpaper(id === 'edge-nav-right-link' ? 1 : -1);
+                }
+              }
+            });
+          });
+
+          if (window.__edgeNavBound) return;
+          window.__edgeNavBound = true;
+
+          let hoverLeft = false;
+          let hoverRight = false;
+
+          document.addEventListener('pointerover', function (e) {
+            if (e.target && e.target.closest) {
+              if (e.target.closest('#edge-nav-left')) hoverLeft = true;
+              if (e.target.closest('#edge-nav-right')) hoverRight = true;
+            }
+          });
+          document.addEventListener('pointerout', function (e) {
+            const left = document.getElementById('edge-nav-left');
+            const right = document.getElementById('edge-nav-right');
+            if (left && !left.contains(e.relatedTarget)) hoverLeft = false;
+            if (right && !right.contains(e.relatedTarget)) hoverRight = false;
+          });
+
+          document.addEventListener('pointermove', function (e) {
+            const left = document.getElementById('edge-nav-left');
+            const right = document.getElementById('edge-nav-right');
+            if (!left || !right) return;
+            if (window.innerWidth <= 900 || document.querySelector('dialog[open]')) {
+              left.classList.remove('visible');
+              right.classList.remove('visible');
+              return;
+            }
+            const showLeft = hoverLeft || e.clientX <= 76;
+            const hideLeft = !hoverLeft && e.clientX > 180;
+            if (showLeft) left.classList.add('visible');
+            else if (hideLeft) left.classList.remove('visible');
+
+            const distRight = window.innerWidth - e.clientX;
+            const showRight = hoverRight || distRight <= 76;
+            const hideRight = !hoverRight && distRight > 180;
+            if (showRight) right.classList.add('visible');
+            else if (hideRight) right.classList.remove('visible');
+          }, { passive: true });
+
+          document.addEventListener('mouseleave', function () {
+            const left = document.getElementById('edge-nav-left');
+            const right = document.getElementById('edge-nav-right');
+            if (left) left.classList.remove('visible');
+            if (right) right.classList.remove('visible');
+          });
+        }
+
+        function initSidebarLoopScroll() {
+          document.querySelectorAll('.left-tool-sidebar, .blog-sidebar').forEach(function (el) {
+            if (el.dataset.loopBound === '1') return;
+            el.dataset.loopBound = '1';
+
+            const getGap = function () {
+              return parseFloat(getComputedStyle(el).rowGap || '16') || 16;
+            };
+
+            const isScrollableSticky = function () {
+              return getComputedStyle(el).position === 'sticky' && el.scrollHeight > el.clientHeight + 4 && el.children.length > 1;
+            };
+
+            const isAtHomeTop = function () {
+              const first = el.firstElementChild;
+              return Boolean(first && first.getAttribute('data-home-card') === '1' && el.scrollTop <= 1);
+            };
+
+            const recycleDown = function () {
+              if (!isScrollableSticky()) return;
+              let guard = 0;
+              while (guard < 2 && el.scrollTop + el.clientHeight >= el.scrollHeight - 24 && el.children.length > 1) {
+                const first = el.firstElementChild;
+                const stepH = first.getBoundingClientRect().height + getGap();
+                el.appendChild(first);
+                el.scrollTop = Math.max(0, el.scrollTop - stepH);
+                guard += 1;
+              }
+            };
+
+            const recycleUp = function () {
+              if (!isScrollableSticky()) return;
+              let guard = 0;
+              while (guard < 2 && el.scrollTop <= 24 && el.children.length > 1) {
+                const first = el.firstElementChild;
+                if (first && first.getAttribute('data-home-card') === '1') break;
+                const last = el.lastElementChild;
+                const stepH = last.getBoundingClientRect().height + getGap();
+                el.insertBefore(last, first);
+                el.scrollTop += stepH;
+                guard += 1;
+              }
+            };
+
+            let lastScrollTop = el.scrollTop;
+            el.addEventListener('wheel', function (e) {
+              if (!isScrollableSticky()) return;
+              if (e.deltaY === 0) return;
+
+              if (e.deltaY > 0) {
+                e.preventDefault();
+                recycleDown();
+                el.scrollTop += e.deltaY;
+                recycleDown();
+                lastScrollTop = el.scrollTop;
+              } else {
+                if (isAtHomeTop()) {
+                  return;
+                }
+                e.preventDefault();
+                recycleUp();
+                el.scrollTop = Math.max(0, el.scrollTop + e.deltaY);
+                recycleUp();
+                lastScrollTop = el.scrollTop;
+              }
+            }, { passive: false });
+
+            el.addEventListener('scroll', function () {
+              const cur = el.scrollTop;
+              if (cur > lastScrollTop) recycleDown();
+              else if (cur < lastScrollTop) recycleUp();
+              lastScrollTop = el.scrollTop;
+            }, { passive: true });
+          });
+        }
+
         function initPage() {
           bindThemeToggle();
           bindSearchModal();
@@ -876,6 +1645,9 @@ function isActive(href: string): boolean {
           attachCodeCopyButtons();
           initReadingUX();
           initScrollReveal();
+          initWallpaperShowcase();
+          initEdgeNav();
+          initSidebarLoopScroll();
           updateUptime();
         }
 

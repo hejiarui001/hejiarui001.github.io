@@ -1,0 +1,168 @@
+---
+import katex from 'katex';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { FORMULAS, FORMULA_CATEGORIES } from '../data/formulas';
+import resourcesData from '../data/resources.json';
+
+const renderedFormulas = FORMULAS.map((f) => ({
+  ...f,
+  html: katex.renderToString(f.latex, {
+    throwOnError: false,
+    displayMode: true,
+  }),
+}));
+
+const categories = ['全部', ...FORMULA_CATEGORIES];
+
+const resourceGroups = new Map<string, typeof resourcesData.items>();
+for (const item of resourcesData.items) {
+  const arr = resourceGroups.get(item.category) ?? [];
+  arr.push(item);
+  resourceGroups.set(item.category, arr);
+}
+const groupedResources = Array.from(resourceGroups.entries());
+
+const catAccent: Record<string, string> = {
+  '电源与模拟': 'badge-amber',
+  '嵌入式与定时器': '',
+  '控制与 FOC': 'badge-green',
+  '信号处理与 DSP': 'badge-violet',
+  '嵌入式与控制': '',
+  '硬件与电源': 'badge-amber',
+  '信号处理与数学': 'badge-violet',
+  '网络与工具链': 'badge-green',
+};
+---
+
+<BaseLayout title="公式与速查墙" description="高频嵌入式、电源、控制 FOC 与数字信号处理公式速查，以及精选工程学习资料。">
+  <div class="container" style="padding-bottom: 72px;">
+    <header class="page-header">
+      <h1>公式与速查墙</h1>
+      <p>沉淀画板子、调固件、做控制与复习信号处理时的高频公式（支持一键复制 LaTeX）以及长期收藏的权威学习资料。</p>
+    </header>
+
+    <div class="filter-bar" role="group" aria-label="公式分类筛选">
+      {categories.map((cat, idx) => (
+        <button
+          type="button"
+          class:list={['filter-pill', 'formula-filter-pill', { active: idx === 0 }]}
+          data-cat={cat}
+        >
+          {cat}
+        </button>
+      ))}
+    </div>
+
+    <div class="cheatsheet-grid" id="formula-grid">
+      {renderedFormulas.map((f) => (
+        <article class="card formula-card" data-cat={f.category}>
+          <div class="formula-card-head">
+            <div>
+              <span class:list={['badge', catAccent[f.category] ?? '']}>{f.category}</span>
+              <h2 class="formula-card-title">{f.title}</h2>
+            </div>
+            <button
+              type="button"
+              class="copy-code-btn copy-latex-btn"
+              data-latex={f.latex}
+              aria-label={`复制 ${f.title} 的 LaTeX`}
+            >
+              复制 LaTeX
+            </button>
+          </div>
+          <div class="formula-math" set:html={f.html} />
+          <p class="formula-note">{f.note}</p>
+        </article>
+      ))}
+    </div>
+
+    <section id="resources" class="section" style="padding-top: 56px; padding-bottom: 0;">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">精选学习资料与工程书签</h2>
+          <p class="section-sub">由 Pages CMS「学习资料与工程书签」维护，遇到好手册随时补充</p>
+        </div>
+        <a
+          href="https://app.pagescms.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="more-link"
+        >
+          在后台编辑 →
+        </a>
+      </div>
+
+      <div class="grid-2" style="gap: 18px;">
+        {groupedResources.map(([category, items]) => (
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <span class:list={['badge', catAccent[category] ?? '']}>{category}</span>
+              <span class="sidebar-count-note">{items.length} 条</span>
+            </div>
+            <div class="resource-list">
+              {items.map((item) => (
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="resource-list-item"
+                >
+                  <div class="resource-list-head">
+                    <span class="resource-list-title">{item.title}</span>
+                    <span class="resource-list-arrow" aria-hidden="true">↗</span>
+                  </div>
+                  {item.note && <p class="resource-list-note">{item.note}</p>}
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    (function () {
+      function bindCheatsheet() {
+        const pills = Array.from(document.querySelectorAll('.formula-filter-pill'));
+        const cards = Array.from(document.querySelectorAll('#formula-grid .formula-card'));
+        pills.forEach(function (pill) {
+          if (pill.dataset.bound === '1') return;
+          pill.dataset.bound = '1';
+          pill.addEventListener('click', function () {
+            const cat = pill.getAttribute('data-cat') || '全部';
+            pills.forEach(function (p) { p.classList.toggle('active', p === pill); });
+            cards.forEach(function (card) {
+              const show = cat === '全部' || card.getAttribute('data-cat') === cat;
+              card.style.display = show ? 'flex' : 'none';
+            });
+          });
+        });
+
+        document.querySelectorAll('.copy-latex-btn').forEach(function (btn) {
+          if (btn.dataset.bound === '1') return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', function () {
+            const tex = btn.getAttribute('data-latex') || '';
+            if (!tex || !navigator.clipboard) return;
+            navigator.clipboard.writeText(tex).then(function () {
+              btn.textContent = '已复制';
+              btn.classList.add('copied');
+              setTimeout(function () {
+                btn.textContent = '复制 LaTeX';
+                btn.classList.remove('copied');
+              }, 1400);
+              if (typeof window.__showToast === 'function') window.__showToast('已复制 LaTeX 公式');
+            }).catch(function () {});
+          });
+        });
+      }
+
+      bindCheatsheet();
+      if (!window.__cheatsheetBound) {
+        window.__cheatsheetBound = true;
+        document.addEventListener('astro:page-load', bindCheatsheet);
+      }
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,76 @@
+{
+  "items": [
+    {
+      "title": "DR_CAN 控制理论与工程",
+      "url": "https://space.bilibili.com/230105574",
+      "category": "嵌入式与控制",
+      "note": "PID、状态空间、LQR 与卡尔曼滤波的直观推导与仿真"
+    },
+    {
+      "title": "ST STM32 文档与参考手册",
+      "url": "https://www.st.com/en/microcontrollers-microprocessors/stm32-32-bit-arm-cortex-mcus.html",
+      "category": "嵌入式与控制",
+      "note": "官方 RM 参考手册、Errata 勘误表与应用笔记（AN）"
+    },
+    {
+      "title": "TI MSPM0 / C2000 技术文档",
+      "url": "https://www.ti.com/microcontrollers-mcus-processors/overview.html",
+      "category": "嵌入式与控制",
+      "note": "电赛与电机控制常用的 TI 官方 SDK 及硬件参考设计"
+    },
+    {
+      "title": "TI WEBENCH 电源设计工具",
+      "url": "https://webench.ti.com/power-designer/",
+      "category": "硬件与电源",
+      "note": "一键计算 Buck/Boost 外围参数、效率曲线与热仿真"
+    },
+    {
+      "title": "立创开源硬件平台",
+      "url": "https://oshwhub.com/",
+      "category": "硬件与电源",
+      "note": "大量可复现的嘉立创 EDA 原理图、PCB 与 BOM 工程"
+    },
+    {
+      "title": "Saturn PCB 工具箱",
+      "url": "https://saturnpcb.com/saturn-pcb-toolkit/",
+      "category": "硬件与电源",
+      "note": "走线载流温升、差分阻抗、过孔电感与爬电距离计算"
+    },
+    {
+      "title": "3Blue1Brown 数学可视化",
+      "url": "https://www.3blue1brown.com/",
+      "category": "信号处理与数学",
+      "note": "线性代数、微积分、傅里叶变换与卷积的几何直觉"
+    },
+    {
+      "title": "The DSP Guide 免费电子书",
+      "url": "https://www.dspguide.com/",
+      "category": "信号处理与数学",
+      "note": "面向工程师的实用数字信号处理全本在线教材"
+    },
+    {
+      "title": "Oppenheim / MIT OCW 信号与系统",
+      "url": "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/",
+      "category": "信号处理与数学",
+      "note": "经典信号与系统公开课视频、讲义与习题解答"
+    },
+    {
+      "title": "MikroTik RouterOS 官方文档",
+      "url": "https://help.mikrotik.com/docs/",
+      "category": "网络与工具链",
+      "note": "RouterOS v7 路由、二层网桥、Firewall 与 WireGuard 权威参考"
+    },
+    {
+      "title": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/zh-CN/",
+      "category": "网络与工具链",
+      "note": "HTML / CSS / JavaScript / Web API 现代标准手册"
+    },
+    {
+      "title": "Astro 官方文档",
+      "url": "https://docs.astro.build/zh-cn/getting-started/",
+      "category": "网络与工具链",
+      "note": "静态站点、Content Collections 与 View Transitions 指南"
+    }
+  ]
+}

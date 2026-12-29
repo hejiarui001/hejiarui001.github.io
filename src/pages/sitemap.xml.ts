@@ -17,7 +17,7 @@ function escapeXml(str: string): string {
 }
 
 export const GET: APIRoute = async () => {
-  const staticPaths = ['/', '/projects/', '/blog/', '/moments/', '/docs/', '/arcade/', '/about/', '/search/'];
+  const staticPaths = ['/', '/projects/', '/blog/', '/moments/', '/docs/', '/cheatsheet/', '/arcade/', '/about/', '/search/'];
 
   const [projects, posts, docs] = await Promise.all([
     getCollection('projects'),

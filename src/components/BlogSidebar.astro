@@ -1,0 +1,149 @@
+---
+import { getCollection } from 'astro:content';
+import { SITE } from '../site.config';
+import siteDiy from '../data/site-diy.json';
+
+const allProjects = await getCollection('projects');
+const allPosts = (await getCollection('blog')).filter((p) => !p.data.draft);
+const allDocs = await getCollection('docs');
+
+const blogTagSet = new Set<string>(allPosts.flatMap((p) => p.data.tags));
+const tagCountMap = new Map<string, { count: number; inBlog: boolean }>();
+
+for (const post of allPosts) {
+  for (const tag of post.data.tags) {
+    const prev = tagCountMap.get(tag) ?? { count: 0, inBlog: true };
+    tagCountMap.set(tag, { count: prev.count + 1, inBlog: true });
+  }
+}
+
+for (const project of allProjects) {
+  for (const tag of project.data.tags) {
+    const prev = tagCountMap.get(tag) ?? { count: 0, inBlog: blogTagSet.has(tag) };
+    tagCountMap.set(tag, { count: prev.count + 1, inBlog: prev.inBlog || blogTagSet.has(tag) });
+  }
+}
+
+const hotTags = Array.from(tagCountMap.entries())
+  .sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0], 'zh-CN'))
+  .slice(0, 16)
+  .map(([name, meta]) => ({
+    name,
+    count: meta.count,
+    href: meta.inBlog ? `/blog/?tag=${encodeURIComponent(name)}` : '/projects/',
+  }));
+
+const recentMoments = SITE.moments.slice(0, 3);
+const avatarLetter = (siteDiy.authorName || SITE.brand || 'W').trim().charAt(0).toUpperCase();
+---
+
+<aside class="blog-sidebar" aria-label="站长名片与站点信息" data-pagefind-ignore>
+  <!-- 1. Profile Card -->
+  <section class="sidebar-card profile-card" data-home-card="1">
+    <div
+      class:list={['profile-banner', { 'has-image': Boolean(siteDiy.profileBanner) }]}
+      style={siteDiy.profileBanner ? `background-image: url('${siteDiy.profileBanner.replace(/['"\r\n]/g, '')}');` : undefined}
+    >
+      <span class="profile-banner-badge">LAB · UTC+8</span>
+    </div>
+
+    <div class="profile-body">
+      <div class="profile-avatar-wrap">
+        {siteDiy.avatar ? (
+          <img
+            src={siteDiy.avatar}
+            alt={siteDiy.authorName}
+            class="profile-avatar profile-avatar-img"
+            loading="lazy"
+          />
+        ) : (
+          <div class="profile-avatar profile-avatar-monogram" aria-hidden="true">
+            {avatarLetter}
+          </div>
+        )}
+      </div>
+
+      <h2 class="profile-name">{siteDiy.authorName}</h2>
+      <p class="profile-location">{siteDiy.location}</p>
+      <p class="profile-tagline">{siteDiy.tagline}</p>
+
+      <div class="profile-stats">
+        <a href="/projects/" class="profile-stat">
+          <strong>{allProjects.length}</strong>
+          <span>项目</span>
+        </a>
+        <a href="/blog/" class="profile-stat">
+          <strong>{allPosts.length}</strong>
+          <span>博客</span>
+        </a>
+        <a href="/docs/" class="profile-stat">
+          <strong>{allDocs.length}</strong>
+          <span>手册</span>
+        </a>
+        <a href="/moments/" class="profile-stat">
+          <strong>{SITE.moments.length}</strong>
+          <span>动态</span>
+        </a>
+      </div>
+
+      <div class="profile-links">
+        <a href={SITE.social.github} class="profile-pill" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="/about/" class="profile-pill">关于</a>
+        <a href="/rss.xml" class="profile-pill">RSS</a>
+        <a href="https://app.pagescms.org/" class="profile-pill profile-pill-accent" target="_blank" rel="noopener noreferrer">CMS 后台</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Announcement Card -->
+  <section class="sidebar-card">
+    <div class="sidebar-card-head">
+      <h3 class="sidebar-card-title">站点公告</h3>
+      <span class="badge badge-green sidebar-status-badge">
+        <span class="status-dot" aria-hidden="true"></span>
+        在线
+      </span>
+    </div>
+    <p class="sidebar-announcement">{siteDiy.announcement}</p>
+    <p class="sidebar-status-line">{siteDiy.statusText}</p>
+  </section>
+
+  <!-- 3. Latest Moments Card -->
+  {recentMoments.length > 0 && (
+    <section class="sidebar-card">
+      <div class="sidebar-card-head">
+        <h3 class="sidebar-card-title">最新动态</h3>
+        <a href="/moments/" class="more-link" style="font-size: 0.78rem;">全部 →</a>
+      </div>
+      <div class="sidebar-moments">
+        {recentMoments.map((m) => (
+          <a href="/moments/" class="sidebar-moment-item">
+            <div class="sidebar-moment-meta">
+              <span class="sidebar-moment-tag">{m.tag}</span>
+              <span class="sidebar-moment-date">{m.date}</span>
+            </div>
+            <p class="sidebar-moment-text">{m.content.replace(/\s+/g, ' ').trim()}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- 4. Hot Tags Cloud -->
+  {hotTags.length > 0 && (
+    <section class="sidebar-card">
+      <div class="sidebar-card-head">
+        <h3 class="sidebar-card-title">热门标签</h3>
+        <span class="sidebar-count-note">Top {hotTags.length}</span>
+      </div>
+      <div class="tag-cloud">
+        {hotTags.map((tag) => (
+          <a href={tag.href} class="tag-cloud-item">
+            <span>{tag.name}</span>
+            <span class="tag-cloud-count">{tag.count}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</aside>

@@ -68,6 +68,22 @@ const formatDate = (d: Date) =>
             ))}
           </div>
           <button type="button" class="share-link-btn" data-share-link>分享链接</button>
+          <button
+            type="button"
+            class="share-link-btn owner-only"
+            data-edit-post-path={`src/content/blog/${post.id}.md`}
+            hidden
+          >
+            ✎ 编辑
+          </button>
+          <button
+            type="button"
+            class="share-link-btn owner-only danger"
+            data-delete-post-path={`src/content/blog/${post.id}.md`}
+            hidden
+          >
+            删除
+          </button>
         </div>
         <h1 style="margin: 0 0 12px; font-size: clamp(1.75rem, 3vw, 2.3rem); letter-spacing: -0.025em; line-height: 1.22;">
           {post.data.title}
