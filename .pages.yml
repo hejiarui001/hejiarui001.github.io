@@ -1,0 +1,170 @@
+media:
+  input: public/images
+  output: /images
+
+content:
+  - name: blog
+    label: 技术博客
+    type: collection
+    path: src/content/blog
+    view:
+      fields: [title, pubDate, draft, tags]
+      primary: title
+      sort: [pubDate, title]
+      search: [title, description, tags]
+      default:
+        sort: pubDate
+        order: desc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: description
+        label: 摘要描述
+        type: text
+        required: true
+      - name: pubDate
+        label: 发布日期
+        type: date
+        required: true
+        options:
+          format: "yyyy-MM-dd"
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: draft
+        label: 草稿（不公开）
+        type: boolean
+        default: false
+      - name: cover
+        label: 封面图
+        type: image
+        options:
+          extensions: [png, jpg, jpeg, webp, svg]
+      - name: body
+        label: 正文
+        type: rich-text
+        options:
+          format: markdown
+
+  - name: docs
+    label: 知识库与教程
+    type: collection
+    path: src/content/docs
+    subfolders: true
+    view:
+      fields: [title, section, order]
+      primary: title
+      sort: [order, title]
+      search: [title, description, section]
+      default:
+        sort: order
+        order: asc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: description
+        label: 摘要描述
+        type: text
+        required: true
+      - name: section
+        label: 所属分区
+        type: select
+        required: true
+        options:
+          creatable: true
+          values:
+            - 从零实战教程
+            - 嵌入式开发
+            - 网络架构
+            - 工具链与自动化
+      - name: order
+        label: 排序权重
+        type: number
+        default: 100
+      - name: body
+        label: 正文
+        type: rich-text
+        options:
+          format: markdown
+
+  - name: projects
+    label: 开源与硬件项目
+    type: collection
+    path: src/content/projects
+    view:
+      fields: [title, category, status, featured, order, date]
+      primary: title
+      sort: [order, date, title]
+      search: [title, summary, tags]
+      default:
+        sort: order
+        order: asc
+    fields:
+      - name: title
+        label: 项目名称
+        type: string
+        required: true
+      - name: summary
+        label: 简介
+        type: text
+        required: true
+      - name: date
+        label: 日期
+        type: date
+        required: true
+        options:
+          format: "yyyy-MM-dd"
+      - name: category
+        label: 分类
+        type: select
+        required: true
+        options:
+          values:
+            - 嵌入式与硬件
+            - 网络架构
+            - 效率工具
+      - name: status
+        label: 项目状态
+        type: select
+        default: Active
+        options:
+          values:
+            - Active
+            - Maintained
+            - Archived
+      - name: featured
+        label: 首页精选
+        type: boolean
+        default: false
+      - name: order
+        label: 排序权重
+        type: number
+        default: 100
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: metrics
+        label: 关键指标
+        type: string
+      - name: repoUrl
+        label: 仓库链接
+        type: string
+      - name: license
+        label: 开源协议
+        type: string
+      - name: cover
+        label: 封面图
+        type: image
+        options:
+          extensions: [png, jpg, jpeg, webp, svg]
+      - name: body
+        label: 正文
+        type: rich-text
+        options:
+          format: markdown

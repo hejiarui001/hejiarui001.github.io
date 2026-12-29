@@ -1,0 +1,170 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+
+const accentClass = {
+  blue: '',
+  green: 'badge-green',
+  amber: 'badge-amber',
+  violet: 'badge-violet',
+} as const;
+---
+
+<BaseLayout
+  title="动态 · 实验日志"
+  description="焊板、调参、折腾网络与日常工程随笔记录。"
+>
+  <div class="container" style="max-width: 780px; padding-bottom: 72px;">
+    <header class="page-header">
+      <h1>实验日志 · 碎碎念</h1>
+      <p>记录日常焊板、示波器抓波、网络排障与写工具时的简短瞬间，不必事事都写成千字长文。</p>
+    </header>
+
+    <div class="moments-feed">
+      {SITE.moments.map((item, idx) => {
+        const isLong = item.content.length > 105;
+        return (
+          <article class="card moment-card">
+            <span class="moment-quote" aria-hidden="true">“</span>
+
+            <div class="moment-head">
+              <span class:list={['badge', accentClass[item.accent]]}>{item.tag}</span>
+              <time class="moment-date">{item.date}</time>
+            </div>
+
+            <div class:list={['moment-body', { collapsed: isLong }]} data-moment-body={idx}>
+              {item.content.split('\n\n').map((para) => (
+                <p>{para}</p>
+              ))}
+            </div>
+
+            {isLong && (
+              <button
+                type="button"
+                class="moment-toggle"
+                data-moment-toggle={idx}
+                aria-expanded="false"
+              >
+                展开全文 ↓
+              </button>
+            )}
+          </article>
+        );
+      })}
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      function bindMoments() {
+        document.querySelectorAll('[data-moment-toggle]').forEach(function (btn) {
+          if (btn.dataset.bound === '1') return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-moment-toggle');
+            var body = document.querySelector('[data-moment-body="' + id + '"]');
+            if (!body) return;
+            var collapsed = body.classList.toggle('collapsed');
+            btn.setAttribute('aria-expanded', String(!collapsed));
+            btn.textContent = collapsed ? '展开全文 ↓' : '收起 ↑';
+          });
+        });
+      }
+      bindMoments();
+      if (!window.__momentsBound) {
+        window.__momentsBound = true;
+        document.addEventListener('astro:page-load', bindMoments);
+      }
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .moments-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .moment-card {
+    position: relative;
+    padding: 22px 24px 20px;
+  }
+
+  .moment-quote {
+    position: absolute;
+    top: -12px;
+    left: -10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--green));
+    color: #06131f;
+    font-family: Georgia, serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 36px;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  }
+
+  .moment-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .moment-date {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-subtle);
+  }
+
+  .moment-body {
+    position: relative;
+    color: var(--text);
+    font-size: 0.95rem;
+    line-height: 1.72;
+  }
+
+  .moment-body p {
+    margin: 0 0 10px;
+    white-space: pre-line;
+  }
+
+  .moment-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  .moment-body.collapsed {
+    max-height: 4.9em;
+    overflow: hidden;
+  }
+
+  .moment-body.collapsed::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 2.2em;
+    background: linear-gradient(to bottom, transparent, var(--card));
+    pointer-events: none;
+  }
+
+  .moment-toggle {
+    margin-top: 10px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .moment-toggle:hover {
+    text-decoration: underline;
+  }
+</style>

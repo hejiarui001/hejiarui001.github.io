@@ -31,16 +31,30 @@ const categories = ['全部', ...Array.from(new Set(projects.map((p) => p.data.c
 
     <div class="grid-3" id="projects-grid">
       {projects.map((project) => (
-        <a
-          href={`/projects/${project.id}/`}
-          class="card card-link project-item"
-          data-category={project.data.category}
-          style="display: flex; flex-direction: column; gap: 12px;"
-        >
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-            <span class="badge">{project.data.category}</span>
-            <span class:list={['badge', getProjectStatusClass(project.data.status)]}>{project.data.status}</span>
-          </div>
+          <a
+            href={`/projects/${project.id}/`}
+            class="card card-link project-item"
+            data-category={project.data.category}
+            style="display: flex; flex-direction: column; gap: 12px; overflow: hidden;"
+          >
+            {project.data.cover && (
+              <div class="cover-frame">
+                <img
+                  src={project.data.cover}
+                  alt={project.data.title}
+                  loading="lazy"
+                />
+              </div>
+            )}
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;">
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                <span class="badge">{project.data.category}</span>
+                {project.data.license && (
+                  <span class="badge badge-violet">{project.data.license}</span>
+                )}
+              </div>
+              <span class:list={['badge', getProjectStatusClass(project.data.status)]}>{project.data.status}</span>
+            </div>
           <h2 style="margin: 0; font-size: 1.14rem; letter-spacing: -0.015em;">{project.data.title}</h2>
           <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; flex: 1;">{project.data.summary}</p>
           {project.data.metrics && (

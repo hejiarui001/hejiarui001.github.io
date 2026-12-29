@@ -4,10 +4,10 @@ summary: "面向 Cortex-M 的可移植嵌入式软件骨架：隔离硬件寄存
 date: 2026-11-12
 category: "嵌入式与硬件"
 tags: ["STM32", "C", "DMA", "RTOS", "VOFA+"]
-featured: true
+featured: false
 status: "Active"
 metrics: "CPU 负载 < 12% · 零动态分配"
-order: 1
+order: 6
 ---
 
 ## 项目背景

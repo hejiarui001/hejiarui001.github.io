@@ -77,8 +77,9 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
     </aside>
 
     <article class="docs-article">
-      <div style="margin-bottom: 14px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px;">
         <span class="badge">{doc.data.section}</span>
+        <button type="button" class="share-link-btn" data-share-link>分享链接</button>
       </div>
       <h1 style="margin: 0 0 10px; font-size: clamp(1.7rem, 2.8vw, 2.2rem); letter-spacing: -0.025em;">
         {doc.data.title}

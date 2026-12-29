@@ -53,7 +53,10 @@ const accentClass = {
 
             <h1 class="hero-title" style="font-size: clamp(1.9rem, 3.6vw, 2.7rem);">
               你好，我是 <span class="gradient">{SITE.brand}</span><br />
-              {SITE.tagline}
+              <span class="typewriter-line" style="font-size: 0.74em; font-weight: 600; color: var(--text);">
+                <span id="typewriter-text" data-phrases={JSON.stringify(SITE.heroPhrases)}>{SITE.tagline}</span>
+                <span class="typewriter-caret" aria-hidden="true"></span>
+              </span>
             </h1>
 
             <p class="hero-bio">{SITE.bio}</p>
@@ -93,6 +96,15 @@ const accentClass = {
             <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-subtle); margin-top: 2px;">
               Asia/Shanghai
             </div>
+            <div class="year-progress-wrap">
+              <div class="year-progress-meta">
+                <span id="year-progress-label">2026</span>
+                <span id="year-progress-pct">--%</span>
+              </div>
+              <div class="year-progress-track">
+                <div id="year-progress-fill" class="year-progress-fill"></div>
+              </div>
+            </div>
           </div>
           <div class="bento-mini-stats">
             <span><strong>{allProjects.length}</strong> 项目</span>
@@ -114,6 +126,16 @@ const accentClass = {
           </a>
         </div>
       </div>
+
+      {SITE.moments.length > 0 && (
+        <a href="/moments/" class="moment-ticker">
+          <span class="badge badge-violet" style="flex-shrink: 0;">最新动态 · {SITE.moments[0].tag}</span>
+          <span class="moment-ticker-text">{SITE.moments[0].content.split('\n')[0]}</span>
+          <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); flex-shrink: 0;">
+            {SITE.moments[0].date} · 查看全部 →
+          </span>
+        </a>
+      )}
     </div>
   </section>
 
@@ -124,14 +146,28 @@ const accentClass = {
           <h2 class="section-title">精选项目</h2>
           <p class="section-sub">软硬件闭环、基础设施与工程效率工具</p>
         </div>
-        <a href="/projects/" class="more-link">查看全部项目 →</a>
+        <a href="/projects/" class="more-link">查看全部 {allProjects.length} 个项目 →</a>
       </div>
 
       <div class="grid-3">
         {featuredProjects.map((project) => (
-          <a href={`/projects/${project.id}/`} class="card card-link" style="display: flex; flex-direction: column; gap: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-              <span class="badge">{project.data.category}</span>
+          <a href={`/projects/${project.id}/`} class="card card-link" style="display: flex; flex-direction: column; gap: 12px; overflow: hidden;">
+            {project.data.cover && (
+              <div class="cover-frame">
+                <img
+                  src={project.data.cover}
+                  alt={project.data.title}
+                  loading="lazy"
+                />
+              </div>
+            )}
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;">
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                <span class="badge">{project.data.category}</span>
+                {project.data.license && (
+                  <span class="badge badge-violet">{project.data.license}</span>
+                )}
+              </div>
               <span class:list={['badge', getProjectStatusClass(project.data.status)]}>{project.data.status}</span>
             </div>
             <h3 style="margin: 0; font-size: 1.12rem; letter-spacing: -0.015em;">{project.data.title}</h3>
@@ -216,6 +252,16 @@ const accentClass = {
           </div>
         </div>
       </div>
+
+      {SITE.moments.length > 0 && (
+        <a href="/moments/" class="moment-ticker">
+          <span class="badge badge-violet" style="flex-shrink: 0;">最新动态 · {SITE.moments[0].tag}</span>
+          <span class="moment-ticker-text">{SITE.moments[0].content.split('\n')[0]}</span>
+          <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); flex-shrink: 0;">
+            {SITE.moments[0].date} · 查看全部 →
+          </span>
+        </a>
+      )}
     </div>
   </section>
 
@@ -273,7 +319,94 @@ const accentClass = {
         window.__shanghaiClockTimer = setInterval(update, 1000);
       }
       startClock();
-      document.addEventListener('astro:page-load', startClock);
+      if (!window.__shanghaiClockPageBound) {
+        window.__shanghaiClockPageBound = true;
+        document.addEventListener('astro:page-load', startClock);
+      }
+
+      function cleanupTypewriter() {
+        if (window.__typewriterTimer) {
+          clearTimeout(window.__typewriterTimer);
+          window.__typewriterTimer = null;
+        }
+      }
+
+      function startTypewriter() {
+        cleanupTypewriter();
+        var el = document.getElementById('typewriter-text');
+        if (!el) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        var phrases;
+        try {
+          phrases = JSON.parse(el.getAttribute('data-phrases') || '[]');
+        } catch (e) {
+          return;
+        }
+        if (!Array.isArray(phrases) || phrases.length < 2) return;
+
+        var pIdx = 0;
+        var cIdx = phrases[0].length;
+        var deleting = false;
+
+        function tick() {
+          var target = document.getElementById('typewriter-text');
+          if (!target) {
+            cleanupTypewriter();
+            return;
+          }
+          var full = phrases[pIdx];
+          if (!deleting) {
+            if (cIdx < full.length) {
+              cIdx += 1;
+              target.textContent = full.slice(0, cIdx);
+              window.__typewriterTimer = setTimeout(tick, 68);
+            } else {
+              deleting = true;
+              window.__typewriterTimer = setTimeout(tick, 2200);
+            }
+          } else {
+            if (cIdx > 0) {
+              cIdx -= 1;
+              target.textContent = full.slice(0, cIdx);
+              window.__typewriterTimer = setTimeout(tick, 32);
+            } else {
+              deleting = false;
+              pIdx = (pIdx + 1) % phrases.length;
+              window.__typewriterTimer = setTimeout(tick, 360);
+            }
+          }
+        }
+
+        el.textContent = phrases[0];
+        window.__typewriterTimer = setTimeout(tick, 2400);
+      }
+
+      function updateYearProgress() {
+        var label = document.getElementById('year-progress-label');
+        var pctEl = document.getElementById('year-progress-pct');
+        var fill = document.getElementById('year-progress-fill');
+        if (!pctEl || !fill) return;
+        var now = new Date();
+        var year = now.getFullYear();
+        var start = new Date(year, 0, 1).getTime();
+        var end = new Date(year + 1, 0, 1).getTime();
+        var pct = Math.max(0, Math.min(100, ((now.getTime() - start) / (end - start)) * 100));
+        if (label) label.textContent = year + ' 进度';
+        pctEl.textContent = pct.toFixed(2) + '%';
+        fill.style.width = pct.toFixed(2) + '%';
+      }
+
+      updateYearProgress();
+      startTypewriter();
+      if (!window.__typewriterPageBound) {
+        window.__typewriterPageBound = true;
+        document.addEventListener('astro:page-load', function () {
+          updateYearProgress();
+          startTypewriter();
+        });
+        document.addEventListener('astro:before-swap', cleanupTypewriter);
+      }
     })();
   </script>
 </BaseLayout>

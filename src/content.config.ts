@@ -1,6 +1,9 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
+const emptyToUndefined = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((v) => (v === '' || v === null ? undefined : v), schema);
+
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
   schema: z.object({
@@ -11,10 +14,11 @@ const projects = defineCollection({
     tags: z.array(z.string()).default([]),
     featured: z.boolean().default(false),
     status: z.enum(['Active', 'Maintained', 'Archived']).default('Active'),
-    metrics: z.string().optional(),
+    metrics: emptyToUndefined(z.string().optional()),
     order: z.number().default(100),
-    repoUrl: z.string().url().optional(),
-    cover: z.string().optional(),
+    repoUrl: emptyToUndefined(z.string().url().optional()),
+    cover: emptyToUndefined(z.string().optional()),
+    license: emptyToUndefined(z.string().optional()),
   }),
 });
 
@@ -26,7 +30,7 @@ const blog = defineCollection({
     pubDate: z.coerce.date(),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
-    cover: z.string().optional(),
+    cover: emptyToUndefined(z.string().optional()),
   }),
 });
 

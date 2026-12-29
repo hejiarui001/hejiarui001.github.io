@@ -23,6 +23,13 @@ export interface AboutTimelineItem {
   summary: string;
 }
 
+export interface MomentItem {
+  date: string;
+  tag: string;
+  accent: 'blue' | 'green' | 'amber' | 'violet';
+  content: string;
+}
+
 export const SITE = {
   brand: 'Wuliaole',
   title: 'Wuliaole · Embedded & Network Lab',
@@ -33,6 +40,13 @@ export const SITE = {
   bio: '专注于 STM32 / Cortex-M 嵌入式固件、多层硬件 PCB 设计、Homelab 网络架构与 Python 自动化工具开发。在这里沉淀经过实测验证的设计规范、踩坑记录与开源项目。',
   statusText: 'Available for Engineering Collaboration',
   location: 'China',
+  launchDate: '2026-10-01',
+  heroPhrases: [
+    '面向可靠性与第一性原理的软硬件工程实践',
+    'STM32 / Cortex-M 固件 · 四层硬件 PCB 设计',
+    '开源硬件 · RouterOS 网络架构 · 自动化工具',
+    '从原理图与寄存器出发，把踩坑沉淀成手册',
+  ],
   domains: ['嵌入式系统', '硬件 PCB', '网络架构', '自动化工具'],
   social: {
     github: 'https://github.com/hejiarui001',
@@ -50,12 +64,13 @@ export const SITE = {
     { label: '首页', href: '/' },
     { label: '项目', href: '/projects/' },
     { label: '博客', href: '/blog/' },
+    { label: '动态', href: '/moments/' },
     { label: '知识库', href: '/docs/' },
     { label: '休闲区', href: '/arcade/' },
     { label: '关于', href: '/about/' },
     { label: '搜索', href: '/search/' },
   ],
-  docSections: ['嵌入式开发', '网络架构'],
+  docSections: ['从零实战教程', '嵌入式开发', '网络架构', '工具链与自动化'],
   skills: [
     {
       title: '嵌入式与固件',
@@ -135,4 +150,36 @@ export const SITE = {
       },
     ] satisfies AboutTimelineItem[],
   },
+  moments: [
+    {
+      date: '2026-12-29',
+      tag: '站点升级',
+      accent: 'violet',
+      content: '今天一口气把个人站升级了一遍：上线 4 款零依赖极客小游戏、Giscus 评论区、Mermaid 架构图和 3 篇从零开始手把手教程。\n\n还直接从嘉立创 EDA 专业版提取了 11 个自研工程（全部按 CERN-OHL-S v2 协议标注），终于不用每次发链接给学弟们到处翻网盘了。',
+    },
+    {
+      date: '2026-12-26',
+      tag: '网络架构',
+      accent: 'green',
+      content: '写完 RouterOS v7 远程防失联笔记。再次确认一个铁律：非交互式 SSH 下 Safe Mode 根本救不了命，涉及防火墙和网桥端口归属变动必须提前挂好定时回滚任务，并在变更后反向检查 packets == 0 的假阳性死规则。',
+    },
+    {
+      date: '2026-12-20',
+      tag: '控制算法',
+      accent: 'blue',
+      content: '调电机速度环时重温了不完全微分系数推导：与其拍脑袋写 0.8，不如直接按物理截止频率 fc 反推 α = 1 / (1 + 2π·fc·Ts)。在 1 kHz 控制周期下，把 fc 设为 25 Hz 刚好能把编码器量化毛刺压住，VOFA+ 曲线瞬间顺滑很多。',
+    },
+    {
+      date: '2026-12-12',
+      tag: '硬件 PCB',
+      accent: 'amber',
+      content: '整理主赛遥控器（STM32F407 + ESP32-S3 双核版）文档时顺便复盘了两个最容易踩的坑：\n\n1. 首次装入 2S 18650 后 HY2120 保护芯片会处于锁死态，需要插 Type-C 充 1~2 秒激活；\n2. ESP32-S3-WROOM-1U 没有板载天线，上电测无线前一定记得扣上 IPEX 外置天线。',
+    },
+    {
+      date: '2026-11-28',
+      tag: '实验室日常',
+      accent: 'green',
+      content: '给 FOC 圆形驱动板和 4 层大电流分电板拍了渲染归档。画 4 层板真的会让人上瘾——内电层整片 GND 一铺，回流路径清爽到像在写干净的 C 代码。',
+    },
+  ] satisfies MomentItem[],
 } as const;

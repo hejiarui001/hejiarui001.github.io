@@ -4,10 +4,10 @@ summary: "面向跨平台网络调试的轻量桌面效率工具：集成节点�
 date: 2026-12-02
 category: "效率工具"
 tags: ["Python", "Networking", "CLI", "GUI", "Automation"]
-featured: true
+featured: false
 status: "Active"
 metrics: "冷启动 < 0.8s · 便携零安装"
-order: 3
+order: 8
 ---
 
 ## 解决的问题

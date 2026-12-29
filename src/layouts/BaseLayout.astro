@@ -56,19 +56,35 @@ function isActive(href: string): boolean {
 
     <script is:inline>
       (function () {
-        function applyTheme() {
+        function applyAppearance() {
+          const root = document.documentElement;
           try {
             const saved = localStorage.getItem('theme');
-            document.documentElement.setAttribute(
+            root.setAttribute(
               'data-theme',
               saved === 'light' || saved === 'dark' ? saved : 'dark'
             );
+            const accent = localStorage.getItem('wuliaole_accent');
+            if (accent === 'green' || accent === 'amber' || accent === 'violet' || accent === 'blue') {
+              root.setAttribute('data-accent', accent);
+            } else {
+              root.removeAttribute('data-accent');
+            }
+            const font = localStorage.getItem('wuliaole_font');
+            if (font === 'serif') root.setAttribute('data-font', 'serif');
+            else root.removeAttribute('data-font');
+            const radius = parseInt(localStorage.getItem('wuliaole_radius') || '', 10);
+            if (!isNaN(radius) && radius >= 6 && radius <= 18) {
+              root.style.setProperty('--radius', radius + 'px');
+            } else {
+              root.style.removeProperty('--radius');
+            }
           } catch (e) {
-            document.documentElement.setAttribute('data-theme', 'dark');
+            root.setAttribute('data-theme', 'dark');
           }
         }
-        applyTheme();
-        document.addEventListener('astro:after-swap', applyTheme);
+        applyAppearance();
+        document.addEventListener('astro:after-swap', applyAppearance);
       })();
     </script>
   </head>
@@ -108,6 +124,19 @@ function isActive(href: string): boolean {
           </a>
 
           <button
+            id="nav-settings-btn"
+            class="icon-btn"
+            type="button"
+            aria-label="外观设置"
+            title="外观设置（配色 / 字体 / 圆角）"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+
+          <button
             id="theme-toggle"
             class="icon-btn"
             type="button"
@@ -130,22 +159,105 @@ function isActive(href: string): boolean {
       <slot />
     </main>
 
-    <button
-      id="back-to-top"
-      class="back-to-top"
-      type="button"
-      aria-label="回到顶部"
-      title="回到顶部"
-    >
-      ↑
-    </button>
+    <div class="fab-stack" aria-label="快捷工具" data-pagefind-ignore>
+      <div id="fab-progress" class="fab-btn fab-progress" aria-label="阅读进度">0%</div>
+      <button
+        id="fab-comments"
+        class="fab-btn fab-comments"
+        type="button"
+        aria-label="直达评论区"
+        title="直达评论区"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+      </button>
+      <button
+        id="fab-settings"
+        class="fab-btn"
+        type="button"
+        aria-label="外观设置"
+        title="外观设置"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+      <button
+        id="back-to-top"
+        class="fab-btn back-to-top"
+        type="button"
+        aria-label="回到顶部"
+        title="回到顶部"
+      >
+        ↑
+      </button>
+    </div>
+
+    <dialog id="appearance-modal" class="search-modal" aria-label="外观设置" data-pagefind-ignore>
+      <div class="search-modal-head">
+        <span>外观设置 · 实时保存至本地</span>
+        <button id="appearance-close" type="button" class="icon-btn" aria-label="关闭外观设置">×</button>
+      </div>
+      <div class="search-modal-body">
+        <div class="appearance-group">
+          <span class="appearance-label">强调色（Accent Color）</span>
+          <div class="swatch-row">
+            <button type="button" class="color-swatch" data-set-accent="blue">
+              <span class="swatch-dot" style="background: #38bdf8;"></span> 极客蓝
+            </button>
+            <button type="button" class="color-swatch" data-set-accent="green">
+              <span class="swatch-dot" style="background: #34d399;"></span> 荧光绿
+            </button>
+            <button type="button" class="color-swatch" data-set-accent="amber">
+              <span class="swatch-dot" style="background: #fbbf24;"></span> 示波琥珀
+            </button>
+            <button type="button" class="color-swatch" data-set-accent="violet">
+              <span class="swatch-dot" style="background: #a78bfa;"></span> 星云紫
+            </button>
+          </div>
+        </div>
+
+        <div class="appearance-group">
+          <span class="appearance-label">正文字体</span>
+          <div class="swatch-row">
+            <button type="button" class="color-swatch" data-set-font="sans">无衬线（现代工程）</button>
+            <button type="button" class="color-swatch" data-set-font="serif">衬线体（长文阅读）</button>
+          </div>
+        </div>
+
+        <div class="appearance-group">
+          <label class="appearance-label" for="radius-slider">
+            卡片圆角：<strong id="radius-val">12px</strong>
+          </label>
+          <input id="radius-slider" class="radius-slider" type="range" min="6" max="18" step="1" value="12" />
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--border);">
+          <button id="appearance-reset" type="button" class="btn" style="padding: 6px 12px; font-size: 0.82rem;">恢复默认</button>
+        </div>
+      </div>
+    </dialog>
 
     <dialog id="search-modal" class="search-modal" aria-label="全站搜索" data-pagefind-ignore>
       <div class="search-modal-head">
-        <span>全站搜索 · ESC 关闭</span>
+        <span>命令面板 · 全站搜索 · ESC 关闭</span>
         <button id="search-modal-close" type="button" class="icon-btn" aria-label="关闭搜索弹窗">×</button>
       </div>
       <div class="search-modal-body">
+        <p class="cmd-section-title">快捷指令</p>
+        <div class="cmd-actions">
+          <button type="button" class="cmd-btn" data-cmd="theme">切换明暗主题</button>
+          <button type="button" class="cmd-btn" data-cmd="appearance">外观设置</button>
+          <button type="button" class="cmd-btn" data-cmd="email" data-email={SITE.about.emailAddress}>复制邮箱</button>
+          <a href="/studio/" class="cmd-btn" data-cmd-close>写作台</a>
+          <a href="/arcade/" class="cmd-btn" data-cmd-close>极客休闲区</a>
+          <a href="/moments/" class="cmd-btn" data-cmd-close>实验动态</a>
+          <a href="/docs/" class="cmd-btn" data-cmd-close>知识库</a>
+          <a href="/about/" class="cmd-btn" data-cmd-close>关于我</a>
+        </div>
+        <p class="cmd-section-title">全文检索（Pagefind 离线索引）</p>
         <div id="modal-search-host"></div>
         <p
           id="modal-search-fallback"
@@ -162,15 +274,39 @@ function isActive(href: string): boolean {
       <p id="lightbox-caption" class="lightbox-caption"></p>
     </dialog>
 
+    <div id="site-toast" class="site-toast" popover="manual" role="status" aria-live="polite" data-pagefind-ignore></div>
+
     <footer class="site-footer">
-      <div class="footer-inner">
-        <span>© {new Date().getFullYear()} {SITE.author} · Built with Astro &amp; GitHub Pages</span>
-        <div class="footer-links">
-          <a href={SITE.social.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href={SITE.social.email}>Email</a>
-          <a href="/about/">关于</a>
-          <a href="/rss.xml">RSS</a>
-          <a href="/search/">搜索</a>
+      <div class="footer-inner" style="flex-direction: column; gap: 8px;">
+        <div style="width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+          <span>© {new Date().getFullYear()} {SITE.author} · Built with Astro &amp; GitHub Pages</span>
+          <div class="footer-links">
+            <a href={SITE.social.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href={SITE.social.email}>Email</a>
+            <a href="/studio/">写作台</a>
+            <a href="/moments/">动态</a>
+            <a href="/about/">关于</a>
+            <a href="/rss.xml">RSS</a>
+            <a href="/search/">搜索</a>
+          </div>
+        </div>
+        <div class="shield-row">
+          <span class="shield-badge">
+            <span class="shield-k">Powered</span>
+            <span class="shield-v">Astro 5</span>
+          </span>
+          <span class="shield-badge green">
+            <span class="shield-k">Hosted</span>
+            <span class="shield-v">GitHub Pages</span>
+          </span>
+          <span class="shield-badge violet">
+            <span class="shield-k">Hardware</span>
+            <span class="shield-v">CERN-OHL-S v2</span>
+          </span>
+          <span class="shield-badge amber">
+            <span class="shield-k">Uptime</span>
+            <span id="site-uptime" class="shield-v" data-launch={SITE.launchDate}>-- 天</span>
+          </span>
         </div>
       </div>
     </footer>
@@ -197,7 +333,23 @@ function isActive(href: string): boolean {
             const wrap = document.createElement('div');
             wrap.className = 'code-wrap';
             pre.parentNode.insertBefore(wrap, pre);
-            wrap.appendChild(pre);
+
+            const header = document.createElement('div');
+            header.className = 'code-header';
+
+            const dots = document.createElement('div');
+            dots.className = 'code-dots';
+            dots.setAttribute('aria-hidden', 'true');
+            ['red', 'yellow', 'green'].forEach(function (c) {
+              const dot = document.createElement('span');
+              dot.className = 'code-dot ' + c;
+              dots.appendChild(dot);
+            });
+
+            const langLabel = document.createElement('span');
+            langLabel.className = 'code-lang';
+            const rawLang = (pre.getAttribute('data-language') || 'text').toLowerCase();
+            langLabel.textContent = rawLang === 'plaintext' ? 'TEXT' : rawLang.toUpperCase();
 
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -213,12 +365,145 @@ function isActive(href: string): boolean {
                   btn.textContent = '复制';
                   btn.classList.remove('copied');
                 }, 1600);
+                if (typeof window.__showToast === 'function') window.__showToast('代码已复制');
               }).catch(function () {
                 btn.textContent = '失败';
               });
             });
-            wrap.appendChild(btn);
+
+            header.appendChild(dots);
+            header.appendChild(langLabel);
+            header.appendChild(btn);
+            wrap.appendChild(header);
+            wrap.appendChild(pre);
           });
+        }
+
+        function syncAppearanceControls() {
+          const root = document.documentElement;
+          const accent = root.getAttribute('data-accent') || 'blue';
+          const font = root.getAttribute('data-font') || 'sans';
+          const radiusRaw = parseInt(getComputedStyle(root).getPropertyValue('--radius') || '12', 10);
+          const radius = isNaN(radiusRaw) ? 12 : radiusRaw;
+
+          document.querySelectorAll('[data-set-accent]').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-set-accent') === accent);
+          });
+          document.querySelectorAll('[data-set-font]').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-set-font') === font);
+          });
+          const slider = document.getElementById('radius-slider');
+          const val = document.getElementById('radius-val');
+          if (slider) slider.value = String(radius);
+          if (val) val.textContent = radius + 'px';
+        }
+
+        function bindAppearanceModal() {
+          const dialog = document.getElementById('appearance-modal');
+          const closeBtn = document.getElementById('appearance-close');
+          const resetBtn = document.getElementById('appearance-reset');
+          const slider = document.getElementById('radius-slider');
+
+          ['fab-settings', 'nav-settings-btn'].forEach(function (id) {
+            const trigger = document.getElementById(id);
+            if (!trigger || trigger.dataset.bound === '1') return;
+            trigger.dataset.bound = '1';
+            trigger.addEventListener('click', function () {
+              if (!dialog || typeof dialog.showModal !== 'function') return;
+              syncAppearanceControls();
+              if (!dialog.open) dialog.showModal();
+            });
+          });
+
+          if (dialog && dialog.dataset.bound !== '1') {
+            dialog.dataset.bound = '1';
+            dialog.addEventListener('click', function (e) {
+              if (e.target === dialog) dialog.close();
+            });
+          }
+
+          if (closeBtn && closeBtn.dataset.bound !== '1') {
+            closeBtn.dataset.bound = '1';
+            closeBtn.addEventListener('click', function () {
+              if (dialog && dialog.open) dialog.close();
+            });
+          }
+
+          document.querySelectorAll('[data-set-accent]').forEach(function (btn) {
+            if (btn.dataset.bound === '1') return;
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', function () {
+              const val = btn.getAttribute('data-set-accent') || 'blue';
+              if (val === 'blue') document.documentElement.removeAttribute('data-accent');
+              else document.documentElement.setAttribute('data-accent', val);
+              try { localStorage.setItem('wuliaole_accent', val); } catch (e) {}
+              syncAppearanceControls();
+            });
+          });
+
+          document.querySelectorAll('[data-set-font]').forEach(function (btn) {
+            if (btn.dataset.bound === '1') return;
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', function () {
+              const val = btn.getAttribute('data-set-font') || 'sans';
+              if (val === 'serif') document.documentElement.setAttribute('data-font', 'serif');
+              else document.documentElement.removeAttribute('data-font');
+              try { localStorage.setItem('wuliaole_font', val); } catch (e) {}
+              syncAppearanceControls();
+            });
+          });
+
+          if (slider && slider.dataset.bound !== '1') {
+            slider.dataset.bound = '1';
+            slider.addEventListener('input', function () {
+              const px = parseInt(slider.value || '12', 10);
+              document.documentElement.style.setProperty('--radius', px + 'px');
+              const valEl = document.getElementById('radius-val');
+              if (valEl) valEl.textContent = px + 'px';
+              try { localStorage.setItem('wuliaole_radius', String(px)); } catch (e) {}
+            });
+          }
+
+          if (resetBtn && resetBtn.dataset.bound !== '1') {
+            resetBtn.dataset.bound = '1';
+            resetBtn.addEventListener('click', function () {
+              document.documentElement.removeAttribute('data-accent');
+              document.documentElement.removeAttribute('data-font');
+              document.documentElement.style.removeProperty('--radius');
+              try {
+                localStorage.removeItem('wuliaole_accent');
+                localStorage.removeItem('wuliaole_font');
+                localStorage.removeItem('wuliaole_radius');
+              } catch (e) {}
+              syncAppearanceControls();
+            });
+          }
+        }
+
+        function bindCommentsJump() {
+          const btn = document.getElementById('fab-comments');
+          if (!btn) return;
+          const target = document.getElementById('giscus-container');
+          btn.classList.toggle('visible', Boolean(target));
+          if (btn.dataset.bound === '1') return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', function () {
+            const el = document.getElementById('giscus-container');
+            if (!el) return;
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+          });
+        }
+
+        function updateUptime() {
+          const el = document.getElementById('site-uptime');
+          if (!el) return;
+          const launch = new Date(el.getAttribute('data-launch') || '2026-10-01').getTime();
+          if (isNaN(launch)) return;
+          const diff = Math.max(0, Date.now() - launch);
+          const days = Math.floor(diff / 86400000);
+          const hrs = Math.floor((diff % 86400000) / 3600000);
+          el.textContent = days + ' 天 ' + hrs + ' 时';
         }
 
         function ensureModalSearchLoaded() {
@@ -341,21 +626,121 @@ function isActive(href: string): boolean {
           });
         }
 
-        if (!window.__wuliaoleGlobalKeysBound) {
-          window.__wuliaoleGlobalKeysBound = true;
-          document.addEventListener('keydown', function (e) {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-              e.preventDefault();
-              if (location.pathname.startsWith('/search')) {
-                const input = document.querySelector('#search input');
-                if (input) input.focus();
-              } else {
-                openSearchModal();
+        window.__showToast = function (msg) {
+          const toast = document.getElementById('site-toast');
+          if (!toast) return;
+          toast.textContent = msg;
+          if (typeof toast.showPopover === 'function') {
+            try { toast.showPopover(); } catch (e) {}
+          }
+          toast.classList.add('show');
+          if (window.__toastTimer) clearTimeout(window.__toastTimer);
+          window.__toastTimer = setTimeout(function () {
+            toast.classList.remove('show');
+            if (typeof toast.hidePopover === 'function') {
+              setTimeout(function () {
+                if (!toast.classList.contains('show')) {
+                  try { toast.hidePopover(); } catch (e) {}
+                }
+              }, 220);
+            }
+          }, 1900);
+        };
+
+        function bindCommandActions() {
+          const searchDialog = document.getElementById('search-modal');
+          const appearanceDialog = document.getElementById('appearance-modal');
+          document.querySelectorAll('[data-cmd]').forEach(function (btn) {
+            if (btn.dataset.bound === '1') return;
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', function () {
+              const cmd = btn.getAttribute('data-cmd');
+              if (cmd === 'theme') {
+                const toggle = document.getElementById('theme-toggle');
+                if (toggle) toggle.click();
+                window.__showToast('已切换明暗主题');
+              } else if (cmd === 'appearance') {
+                if (searchDialog && searchDialog.open) searchDialog.close();
+                if (appearanceDialog && typeof appearanceDialog.showModal === 'function') {
+                  syncAppearanceControls();
+                  appearanceDialog.showModal();
+                }
+              } else if (cmd === 'email') {
+                const email = btn.getAttribute('data-email') || '';
+                if (email && navigator.clipboard) {
+                  navigator.clipboard.writeText(email).then(function () {
+                    window.__showToast('已复制邮箱：' + email);
+                  }).catch(function () {});
+                }
               }
+            });
+          });
+          document.querySelectorAll('[data-cmd-close]').forEach(function (link) {
+            if (link.dataset.bound === '1') return;
+            link.dataset.bound = '1';
+            link.addEventListener('click', function () {
+              if (searchDialog && searchDialog.open) searchDialog.close();
+            });
+          });
+        }
+
+        function initScrollReveal() {
+          if (window.__revealObserver) {
+            window.__revealObserver.disconnect();
+            window.__revealObserver = null;
+          }
+          if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          if (!('IntersectionObserver' in window)) return;
+
+          const targets = Array.from(document.querySelectorAll('main .section, main .grid-3 > .card, main .grid-2 > .card'));
+          if (!targets.length) return;
+
+          const vh = window.innerHeight || 900;
+          const pending = [];
+          targets.forEach(function (el) {
+            const rect = el.getBoundingClientRect();
+            if (rect.top > vh + 24) {
+              el.classList.add('reveal-pending');
+              pending.push(el);
             }
           });
+          if (!pending.length) return;
+
+          const obs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.remove('reveal-pending');
+                entry.target.classList.add('reveal-visible');
+                obs.unobserve(entry.target);
+              }
+            });
+          }, { rootMargin: '0px 0px -40px 0px', threshold: 0.05 });
+
+          pending.forEach(function (el) { obs.observe(el); });
+          window.__revealObserver = obs;
+        }
+
+        if (!window.__wuliaoleGlobalKeysBound) {
+          window.__wuliaoleGlobalKeysBound = true;
+          document.addEventListener('pointermove', function (e) {
+            const card = e.target && e.target.closest ? e.target.closest('.card, .bento-card') : null;
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+            card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+          }, { passive: true });
 
           document.addEventListener('click', function (e) {
+            const shareBtn = e.target && e.target.closest ? e.target.closest('[data-share-link]') : null;
+            if (shareBtn) {
+              const url = window.location.href;
+              if (navigator.clipboard) {
+                navigator.clipboard.writeText(url).then(function () {
+                  window.__showToast('已复制本文链接');
+                }).catch(function () {});
+              }
+              return;
+            }
             const img = e.target && e.target.closest ? e.target.closest('.prose img') : null;
             if (!img) return;
             const dialog = document.getElementById('image-lightbox');
@@ -366,6 +751,18 @@ function isActive(href: string): boolean {
             preview.alt = img.alt || '';
             if (caption) caption.textContent = img.alt || '';
             if (!dialog.open) dialog.showModal();
+          });
+
+          document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+              e.preventDefault();
+              if (location.pathname.startsWith('/search')) {
+                const input = document.querySelector('#search input');
+                if (input) input.focus();
+              } else {
+                openSearchModal();
+              }
+            }
           });
         }
 
@@ -381,6 +778,7 @@ function isActive(href: string): boolean {
 
           const track = document.getElementById('reading-progress');
           const bar = document.getElementById('reading-progress-bar');
+          const fabProgress = document.getElementById('fab-progress');
           const backTop = document.getElementById('back-to-top');
           const prose = document.querySelector('.prose');
           const tocLinks = Array.from(document.querySelectorAll('.docs-toc .toc-item a[href^="#"]'));
@@ -388,10 +786,13 @@ function isActive(href: string): boolean {
           if (!prose && tocLinks.length === 0) {
             if (track) track.classList.remove('visible');
             if (bar) bar.style.transform = 'scaleX(0)';
+            if (fabProgress) fabProgress.classList.remove('visible');
           } else if (track && prose) {
             track.classList.add('visible');
+            if (fabProgress) fabProgress.classList.add('visible');
           } else if (track) {
             track.classList.remove('visible');
+            if (fabProgress) fabProgress.classList.remove('visible');
           }
 
           const headings = tocLinks
@@ -422,6 +823,9 @@ function isActive(href: string): boolean {
               const total = Math.max(1, prose.scrollHeight - window.innerHeight + 160);
               const progress = Math.max(0, Math.min(1, (scrollTop - start) / total));
               bar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
+              if (fabProgress) {
+                fabProgress.textContent = Math.round(progress * 100) + '%';
+              }
             }
 
             if (headings.length > 0) {
@@ -464,10 +868,15 @@ function isActive(href: string): boolean {
         function initPage() {
           bindThemeToggle();
           bindSearchModal();
+          bindCommandActions();
+          bindAppearanceModal();
+          bindCommentsJump();
           bindLightbox();
           bindBackToTop();
           attachCodeCopyButtons();
           initReadingUX();
+          initScrollReveal();
+          updateUptime();
         }
 
         initPage();

@@ -1,0 +1,1072 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+
+const todayStr = new Date().toISOString().slice(0, 10);
+---
+
+<BaseLayout
+  title="写作台 · Studio"
+  description="内置 Markdown 写作、本地多草稿保存与 GitHub Pages 一键发布工作台。"
+>
+  <div class="container studio-container" data-pagefind-ignore="all">
+    <header class="page-header" style="margin-bottom: 20px;">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px;">
+        <div>
+          <h1 style="margin-bottom: 6px;">写作工作台 · Studio</h1>
+          <p>在浏览器里直接写博客、笔记或硬件项目文档，自动保存多篇本地草稿，支持导出 <code>.md</code> 或通过 GitHub API 一键发布上线。</p>
+        </div>
+        <span class="badge badge-green">零后端 · Token 仅存本地</span>
+      </div>
+    </header>
+
+    <!-- 1. Draft Toolbar -->
+    <div class="card studio-toolbar">
+      <div class="studio-toolbar-left">
+        <select id="studio-draft-select" class="studio-input studio-select" aria-label="切换草稿"></select>
+        <button id="studio-new-btn" type="button" class="btn studio-btn-sm">新建草稿</button>
+        <button id="studio-del-btn" type="button" class="btn studio-btn-sm">删除</button>
+        <span id="studio-save-status" class="studio-save-status">就绪</span>
+      </div>
+      <div class="studio-toolbar-right">
+        <button id="studio-export-btn" type="button" class="btn studio-btn-sm">导出 .md</button>
+        <button id="studio-settings-toggle" type="button" class="btn studio-btn-sm" aria-expanded="false">发布设置</button>
+        <button id="studio-publish-btn" type="button" class="btn btn-primary studio-btn-sm">发布上线 ↑</button>
+      </div>
+    </div>
+
+    <!-- 2. GitHub Publishing Settings Drawer (Collapsed by default) -->
+    <section id="studio-gh-drawer" class="card studio-drawer" hidden>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px;">
+        <h2 style="margin: 0; font-size: 1.02rem;">GitHub 一键发布配置（Fine-Grained Token）</h2>
+        <span class="badge badge-amber">PoLP 最小权限</span>
+      </div>
+
+      <p class="studio-hint">
+        前往 GitHub <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong> 创建令牌：
+        仅勾选单仓库 <code>hejiarui001/hejiarui001.github.io</code>，权限仅需开启 <code>Contents: Read and write</code>。
+        令牌仅保存在当前浏览器 <code>localStorage</code> 中，不会上传到代码库或任何第三方服务器。
+      </p>
+
+      <div class="studio-meta-grid">
+        <label class="studio-field">
+          <span>目标仓库（owner/repo）</span>
+          <input id="gh-repo" type="text" class="studio-input" value="hejiarui001/hejiarui001.github.io" />
+        </label>
+        <label class="studio-field">
+          <span>分支</span>
+          <input id="gh-branch" type="text" class="studio-input" value="main" />
+        </label>
+        <label class="studio-field studio-field-span2">
+          <span>GitHub Fine-Grained Token</span>
+          <input id="gh-token" type="password" class="studio-input" autocomplete="off" placeholder="github_pat_..." />
+        </label>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px;">
+        <button id="gh-save-btn" type="button" class="btn btn-primary studio-btn-sm">保存配置</button>
+        <button id="gh-test-btn" type="button" class="btn studio-btn-sm">测试连接</button>
+        <button id="gh-clear-btn" type="button" class="btn studio-btn-sm">清除 Token</button>
+        <span id="gh-status" class="studio-save-status">未配置 Token（仍可正常使用本地草稿与导出 .md）</span>
+      </div>
+    </section>
+
+    <!-- Publish result banner -->
+    <div id="studio-publish-result" class="studio-result" hidden></div>
+
+    <!-- 3. Frontmatter Metadata Panel -->
+    <section class="card studio-meta-card">
+      <div class="studio-meta-grid">
+        <label class="studio-field">
+          <span>发布目标</span>
+          <select id="meta-type" class="studio-input">
+            <option value="blog">技术博客 (src/content/blog/)</option>
+            <option value="docs">知识库手册 (src/content/docs/)</option>
+            <option value="projects">硬件项目 (src/content/projects/)</option>
+          </select>
+        </label>
+
+        <label class="studio-field">
+          <span>文件名 Slug（仅限 a-z、0-9、-）</span>
+          <input id="meta-slug" type="text" class="studio-input" placeholder="my-first-note" />
+        </label>
+
+        <label class="studio-field studio-field-span2">
+          <span>标题</span>
+          <input id="meta-title" type="text" class="studio-input" placeholder="例如：STM32 定时器输出 PWM 调光笔记" />
+        </label>
+
+        <label class="studio-field studio-field-span2">
+          <span>摘要 / 描述</span>
+          <input id="meta-desc" type="text" class="studio-input" placeholder="一句话概括核心内容（会显示在列表卡片与 SEO 摘要中）" />
+        </label>
+
+        <label class="studio-field studio-field-span2" id="field-tags-wrap">
+          <span>标签（英文逗号分隔）</span>
+          <input id="meta-tags" type="text" class="studio-input" placeholder="STM32, PWM, 笔记" />
+        </label>
+
+        <!-- Blog specific -->
+        <label class="studio-field" data-only="blog">
+          <span>发布日期</span>
+          <input id="meta-pubdate" type="date" class="studio-input" value={todayStr} />
+        </label>
+        <label class="studio-field studio-checkbox-field" data-only="blog">
+          <input id="meta-draft" type="checkbox" />
+          <span>保存为草稿（<code>draft: true</code>，不公开显示）</span>
+        </label>
+
+        <!-- Docs specific -->
+        <label class="studio-field" data-only="docs" hidden>
+          <span>知识库分组</span>
+          <select id="meta-section" class="studio-input">
+            {SITE.docSections.map((sec) => (
+              <option value={sec}>{sec}</option>
+            ))}
+          </select>
+        </label>
+        <label class="studio-field" data-only="docs" hidden>
+          <span>子目录（英文）</span>
+          <input id="meta-subdir" type="text" class="studio-input" placeholder="embedded / tutorials / network" value="embedded" />
+        </label>
+        <label class="studio-field" data-only="docs" hidden>
+          <span>排序权重（order）</span>
+          <input id="meta-order" type="number" class="studio-input" value="10" />
+        </label>
+
+        <!-- Projects specific -->
+        <label class="studio-field" data-only="projects" hidden>
+          <span>项目分类</span>
+          <select id="meta-category" class="studio-input">
+            <option value="嵌入式与硬件">嵌入式与硬件</option>
+            <option value="网络架构">网络架构</option>
+            <option value="效率工具">效率工具</option>
+          </select>
+        </label>
+        <label class="studio-field" data-only="projects" hidden>
+          <span>状态</span>
+          <select id="meta-status" class="studio-input">
+            <option value="Active">Active</option>
+            <option value="Maintained">Maintained</option>
+            <option value="Archived">Archived</option>
+          </select>
+        </label>
+        <label class="studio-field" data-only="projects" hidden>
+          <span>开源协议</span>
+          <input id="meta-license" type="text" class="studio-input" value="CERN-OHL-S v2" />
+        </label>
+        <label class="studio-field" data-only="projects" hidden>
+          <span>核心指标（可选）</span>
+          <input id="meta-metrics" type="text" class="studio-input" placeholder="4 层板 · 效率 > 92%" />
+        </label>
+      </div>
+
+      <p id="studio-target-path" class="studio-path-hint">
+        目标文件路径：<code>src/content/blog/untitled-note.md</code>
+      </p>
+    </section>
+
+    <!-- 4. Split Markdown Editor & Live Preview -->
+    <section class="studio-workspace">
+      <div class="card studio-pane">
+        <div class="studio-pane-head">
+          <span>Markdown 编辑器</span>
+          <div class="studio-quick-bar" aria-label="快捷插入">
+            <button type="button" class="studio-chip" data-insert="h2">H2</button>
+            <button type="button" class="studio-chip" data-insert="code">代码</button>
+            <button type="button" class="studio-chip" data-insert="math">公式</button>
+            <button type="button" class="studio-chip" data-insert="mermaid">流程图</button>
+            <button type="button" class="studio-chip" data-insert="tip">TIP</button>
+            <button type="button" class="studio-chip" data-insert="warning">WARN</button>
+            <button type="button" class="studio-chip" data-insert="table">表格</button>
+          </div>
+        </div>
+        <textarea
+          id="studio-editor"
+          class="studio-editor"
+          spellcheck="false"
+          placeholder="在这里开始书写 Markdown 内容……（自动保存至浏览器 localStorage）"
+        ></textarea>
+      </div>
+
+      <div class="card studio-pane">
+        <div class="studio-pane-head">
+          <span>实时预览</span>
+          <span id="studio-word-count" style="color: var(--text-subtle); font-weight: 500;">0 字</span>
+        </div>
+        <div id="studio-preview" class="prose studio-preview"></div>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var DRAFTS_KEY = 'wuliaole_studio_drafts_v1';
+      var GH_CFG_KEY = 'wuliaole_studio_gh_cfg';
+      var GH_TOKEN_KEY = 'wuliaole_studio_gh_token';
+
+      function notify(msg) {
+        if (typeof window.__showToast === 'function') window.__showToast(msg);
+      }
+
+      function todayIso() {
+        var d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function sanitizeSlug(raw) {
+        return String(raw || '')
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'untitled-note';
+      }
+
+      function sanitizeSubdir(raw) {
+        return String(raw || '')
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9/_-]+/g, '')
+          .replace(/^\/+|\/+$/g, '') || 'embedded';
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function yamlQuote(str) {
+        return JSON.stringify(String(str || ''));
+      }
+
+      function utf8ToBase64(text) {
+        var bytes = new TextEncoder().encode(text);
+        var bin = '';
+        var step = 0x8000;
+        for (var i = 0; i < bytes.length; i += step) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+        }
+        return btoa(bin);
+      }
+
+      function safeLinkHref(url) {
+        var u = String(url || '').trim();
+        if (/^(https?:\/\/|\/|#)/i.test(u)) return escapeHtml(u);
+        return '#';
+      }
+
+      function renderInlineMd(text) {
+        var s = escapeHtml(text);
+        // Inline code first via placeholders
+        var codes = [];
+        s = s.replace(/`([^`]+)`/g, function (_, code) {
+          var idx = codes.length;
+          codes.push('<code>' + code + '</code>');
+          return '\u0000CODE' + idx + '\u0000';
+        });
+        s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (_, label, href) {
+          return '<a href="' + safeLinkHref(href) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+        });
+        s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+        s = s.replace(/\u0000CODE(\d+)\u0000/g, function (_, i) {
+          return codes[Number(i)] || '';
+        });
+        return s;
+      }
+
+      function renderPreviewMarkdown(src) {
+        var lines = String(src || '').replace(/\r\n/g, '\n').split('\n');
+        var out = [];
+        var inCode = false;
+        var codeLang = '';
+        var codeBuf = [];
+        var inList = null;
+
+        function closeList() {
+          if (inList) {
+            out.push('</' + inList + '>');
+            inList = null;
+          }
+        }
+
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i];
+
+          if (/^```/.test(line.trim())) {
+            if (!inCode) {
+              closeList();
+              inCode = true;
+              codeLang = line.trim().slice(3).trim() || 'text';
+              codeBuf = [];
+            } else {
+              var label = codeLang === 'mermaid' ? 'MERMAID 流程图（发布后自动渲染）' : escapeHtml(codeLang.toUpperCase());
+              out.push(
+                '<div class="code-wrap"><div class="code-header"><div class="code-dots"><span class="code-dot red"></span><span class="code-dot yellow"></span><span class="code-dot green"></span></div><span class="code-lang">' +
+                  label +
+                  '</span></div><pre class="astro-code"><code>' +
+                  escapeHtml(codeBuf.join('\n')) +
+                  '</code></pre></div>'
+              );
+              inCode = false;
+              codeLang = '';
+              codeBuf = [];
+            }
+            continue;
+          }
+
+          if (inCode) {
+            codeBuf.push(line);
+            continue;
+          }
+
+          var trimmed = line.trim();
+          if (!trimmed) {
+            closeList();
+            continue;
+          }
+
+          if (/^---+$/.test(trimmed)) {
+            closeList();
+            out.push('<hr />');
+            continue;
+          }
+
+          var hMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
+          if (hMatch) {
+            closeList();
+            var lv = hMatch[1].length;
+            out.push('<h' + lv + '>' + renderInlineMd(hMatch[2]) + '</h' + lv + '>');
+            continue;
+          }
+
+          var calloutMatch = trimmed.match(/^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i);
+          if (calloutMatch) {
+            closeList();
+            var cType = calloutMatch[1].toLowerCase();
+            var cBody = [];
+            while (i + 1 < lines.length && /^>/.test(lines[i + 1].trim())) {
+              i++;
+              cBody.push(renderInlineMd(lines[i].trim().replace(/^>\s?/, '')));
+            }
+            out.push(
+              '<div class="callout callout-' + cType + '"><p class="callout-title"><span class="callout-badge">' +
+                cType.toUpperCase() +
+                '</span></p><p>' +
+                cBody.join('<br />') +
+                '</p></div>'
+            );
+            continue;
+          }
+
+          if (/^>/.test(trimmed)) {
+            closeList();
+            out.push('<blockquote><p>' + renderInlineMd(trimmed.replace(/^>\s?/, '')) + '</p></blockquote>');
+            continue;
+          }
+
+          var ulMatch = trimmed.match(/^[-*]\s+(.*)$/);
+          if (ulMatch) {
+            if (inList !== 'ul') {
+              closeList();
+              inList = 'ul';
+              out.push('<ul>');
+            }
+            out.push('<li>' + renderInlineMd(ulMatch[1]) + '</li>');
+            continue;
+          }
+
+          var olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+          if (olMatch) {
+            if (inList !== 'ol') {
+              closeList();
+              inList = 'ol';
+              out.push('<ol>');
+            }
+            out.push('<li>' + renderInlineMd(olMatch[1]) + '</li>');
+            continue;
+          }
+
+          closeList();
+          out.push('<p>' + renderInlineMd(trimmed) + '</p>');
+        }
+
+        closeList();
+        if (inCode) {
+          out.push('<pre class="astro-code"><code>' + escapeHtml(codeBuf.join('\n')) + '</code></pre>');
+        }
+        return out.join('\n');
+      }
+
+      function initStudio() {
+        var selectEl = document.getElementById('studio-draft-select');
+        var newBtn = document.getElementById('studio-new-btn');
+        var delBtn = document.getElementById('studio-del-btn');
+        var exportBtn = document.getElementById('studio-export-btn');
+        var publishBtn = document.getElementById('studio-publish-btn');
+        var settingsToggle = document.getElementById('studio-settings-toggle');
+        var drawer = document.getElementById('studio-gh-drawer');
+        var saveStatus = document.getElementById('studio-save-status');
+        var resultBox = document.getElementById('studio-publish-result');
+        var targetPathEl = document.getElementById('studio-target-path');
+        var wordCountEl = document.getElementById('studio-word-count');
+        var editorEl = document.getElementById('studio-editor');
+        var previewEl = document.getElementById('studio-preview');
+
+        if (!selectEl || !editorEl || !previewEl || selectEl.dataset.bound === '1') return;
+        selectEl.dataset.bound = '1';
+
+        var metaType = document.getElementById('meta-type');
+        var metaSlug = document.getElementById('meta-slug');
+        var metaTitle = document.getElementById('meta-title');
+        var metaDesc = document.getElementById('meta-desc');
+        var metaTags = document.getElementById('meta-tags');
+        var metaPubDate = document.getElementById('meta-pubdate');
+        var metaDraft = document.getElementById('meta-draft');
+        var metaSection = document.getElementById('meta-section');
+        var metaSubdir = document.getElementById('meta-subdir');
+        var metaOrder = document.getElementById('meta-order');
+        var metaCategory = document.getElementById('meta-category');
+        var metaStatus = document.getElementById('meta-status');
+        var metaLicense = document.getElementById('meta-license');
+        var metaMetrics = document.getElementById('meta-metrics');
+
+        var ghRepo = document.getElementById('gh-repo');
+        var ghBranch = document.getElementById('gh-branch');
+        var ghToken = document.getElementById('gh-token');
+        var ghSaveBtn = document.getElementById('gh-save-btn');
+        var ghTestBtn = document.getElementById('gh-test-btn');
+        var ghClearBtn = document.getElementById('gh-clear-btn');
+        var ghStatus = document.getElementById('gh-status');
+
+        function makeDefaultDraft() {
+          return {
+            id: 'draft-' + Date.now(),
+            type: 'blog',
+            slug: 'untitled-note',
+            title: '新笔记草稿',
+            desc: '在写作台中记录新的实验与思考。',
+            tags: '笔记, 嵌入式',
+            pubDate: todayIso(),
+            draft: false,
+            section: '嵌入式开发',
+            subdir: 'embedded',
+            order: 10,
+            category: '嵌入式与硬件',
+            status: 'Active',
+            license: 'CERN-OHL-S v2',
+            metrics: '',
+            body: '## 背景\n\n在这里写下你的观察、接线参数或调试记录。\n\n> [!TIP]\n> 写完后点击右上角「导出 .md」，或在「发布设置」填入单仓库 GitHub Token 一键上线！\n',
+            updatedAt: new Date().toISOString(),
+          };
+        }
+
+        function loadDrafts() {
+          try {
+            var raw = localStorage.getItem(DRAFTS_KEY);
+            var parsed = raw ? JSON.parse(raw) : null;
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          } catch (e) {}
+          return [makeDefaultDraft()];
+        }
+
+        function persistDrafts() {
+          try {
+            localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+          } catch (e) {}
+        }
+
+        function loadGhCfg() {
+          try {
+            var cfg = JSON.parse(localStorage.getItem(GH_CFG_KEY) || '{}');
+            if (cfg.repo) ghRepo.value = cfg.repo;
+            if (cfg.branch) ghBranch.value = cfg.branch;
+            var tok = localStorage.getItem(GH_TOKEN_KEY) || '';
+            if (tok) {
+              ghToken.value = tok;
+              ghStatus.textContent = '已读取本地 Token（仅存当前浏览器）';
+            }
+          } catch (e) {}
+        }
+
+        var drafts = loadDrafts();
+        var activeId = drafts[0].id;
+
+        function getActive() {
+          for (var i = 0; i < drafts.length; i++) {
+            if (drafts[i].id === activeId) return drafts[i];
+          }
+          return drafts[0];
+        }
+
+        function renderSelect() {
+          selectEl.textContent = '';
+          drafts.forEach(function (d) {
+            var opt = document.createElement('option');
+            opt.value = d.id;
+            opt.textContent = '[' + d.type + '] ' + (d.title || d.slug || '未命名草稿');
+            if (d.id === activeId) opt.selected = true;
+            selectEl.appendChild(opt);
+          });
+        }
+
+        function updateTypeVisibility() {
+          var t = metaType.value;
+          document.querySelectorAll('[data-only]').forEach(function (el) {
+            el.hidden = el.getAttribute('data-only') !== t;
+          });
+          var tagsWrap = document.getElementById('field-tags-wrap');
+          if (tagsWrap) tagsWrap.hidden = t === 'docs';
+        }
+
+        function computeTargetPath(d) {
+          var slug = sanitizeSlug(d.slug);
+          if (d.type === 'docs') return 'src/content/docs/' + sanitizeSubdir(d.subdir) + '/' + slug + '.md';
+          if (d.type === 'projects') return 'src/content/projects/' + slug + '.md';
+          return 'src/content/blog/' + slug + '.md';
+        }
+
+        function buildMarkdown(d) {
+          var tags = String(d.tags || '')
+            .split(/[,，]/)
+            .map(function (s) { return s.trim(); })
+            .filter(Boolean);
+          var tagsYaml = '[' + tags.map(yamlQuote).join(', ') + ']';
+          var fm = ['---'];
+          fm.push('title: ' + yamlQuote(d.title || '未命名'));
+
+          if (d.type === 'blog') {
+            fm.push('description: ' + yamlQuote(d.desc || d.title || ''));
+            fm.push('pubDate: ' + (d.pubDate || todayIso()));
+            fm.push('tags: ' + tagsYaml);
+            fm.push('draft: ' + (d.draft ? 'true' : 'false'));
+          } else if (d.type === 'docs') {
+            fm.push('description: ' + yamlQuote(d.desc || d.title || ''));
+            fm.push('section: ' + yamlQuote(d.section || '嵌入式开发'));
+            fm.push('order: ' + (parseInt(String(d.order || 10), 10) || 10));
+          } else {
+            fm.push('summary: ' + yamlQuote(d.desc || d.title || ''));
+            fm.push('date: ' + (d.pubDate || todayIso()));
+            fm.push('category: ' + yamlQuote(d.category || '嵌入式与硬件'));
+            fm.push('tags: ' + tagsYaml);
+            fm.push('featured: false');
+            fm.push('status: ' + yamlQuote(d.status || 'Active'));
+            if (d.license) fm.push('license: ' + yamlQuote(d.license));
+            if (d.metrics) fm.push('metrics: ' + yamlQuote(d.metrics));
+            fm.push('order: 30');
+          }
+          fm.push('---', '');
+          return fm.join('\n') + String(d.body || '');
+        }
+
+        function loadActiveToForm() {
+          var d = getActive();
+          metaType.value = d.type || 'blog';
+          metaSlug.value = d.slug || '';
+          metaTitle.value = d.title || '';
+          metaDesc.value = d.desc || '';
+          metaTags.value = d.tags || '';
+          metaPubDate.value = d.pubDate || todayIso();
+          metaDraft.checked = Boolean(d.draft);
+          metaSection.value = d.section || '嵌入式开发';
+          metaSubdir.value = d.subdir || 'embedded';
+          metaOrder.value = String(d.order || 10);
+          metaCategory.value = d.category || '嵌入式与硬件';
+          metaStatus.value = d.status || 'Active';
+          metaLicense.value = d.license || 'CERN-OHL-S v2';
+          metaMetrics.value = d.metrics || '';
+          editorEl.value = d.body || '';
+          updateTypeVisibility();
+          updatePreviewAndPath();
+          renderSelect();
+        }
+
+        function syncFormToActive() {
+          var d = getActive();
+          d.type = metaType.value;
+          d.slug = metaSlug.value;
+          d.title = metaTitle.value;
+          d.desc = metaDesc.value;
+          d.tags = metaTags.value;
+          d.pubDate = metaPubDate.value || todayIso();
+          d.draft = metaDraft.checked;
+          d.section = metaSection.value;
+          d.subdir = metaSubdir.value;
+          d.order = parseInt(metaOrder.value || '10', 10) || 10;
+          d.category = metaCategory.value;
+          d.status = metaStatus.value;
+          d.license = metaLicense.value;
+          d.metrics = metaMetrics.value;
+          d.body = editorEl.value;
+          d.updatedAt = new Date().toISOString();
+          persistDrafts();
+          var now = new Date();
+          saveStatus.textContent = '已自动保存 ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+          updateTypeVisibility();
+          updatePreviewAndPath();
+          renderSelect();
+        }
+
+        function updatePreviewAndPath() {
+          var d = getActive();
+          var path = computeTargetPath(d);
+          targetPathEl.textContent = '目标文件路径：' + path;
+          var text = editorEl.value || '';
+          var cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+          var words = ((text.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9_]+/g)) || []).length;
+          wordCountEl.textContent = (cjk + words) + ' 字';
+          previewEl.innerHTML = renderPreviewMarkdown(text) || '<p style="color: var(--text-subtle);">左侧输入 Markdown 后这里会实时预览…</p>';
+        }
+
+        var saveTimer = null;
+        function scheduleSave() {
+          if (saveTimer) clearTimeout(saveTimer);
+          saveTimer = setTimeout(syncFormToActive, 220);
+        }
+
+        [metaType, metaSlug, metaTitle, metaDesc, metaTags, metaPubDate, metaDraft, metaSection, metaSubdir, metaOrder, metaCategory, metaStatus, metaLicense, metaMetrics, editorEl].forEach(function (el) {
+          el.addEventListener('input', scheduleSave);
+          el.addEventListener('change', syncFormToActive);
+        });
+
+        selectEl.addEventListener('change', function () {
+          activeId = selectEl.value;
+          loadActiveToForm();
+        });
+
+        newBtn.addEventListener('click', function () {
+          var d = makeDefaultDraft();
+          drafts.unshift(d);
+          activeId = d.id;
+          persistDrafts();
+          loadActiveToForm();
+          notify('已新建本地草稿');
+        });
+
+        delBtn.addEventListener('click', function () {
+          if (drafts.length <= 1) {
+            notify('至少保留一篇草稿');
+            return;
+          }
+          drafts = drafts.filter(function (d) { return d.id !== activeId; });
+          activeId = drafts[0].id;
+          persistDrafts();
+          loadActiveToForm();
+          notify('已删除草稿');
+        });
+
+        exportBtn.addEventListener('click', function () {
+          syncFormToActive();
+          var d = getActive();
+          var content = buildMarkdown(d);
+          var filename = sanitizeSlug(d.slug) + '.md';
+          var blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          notify('已导出 ' + filename);
+        });
+
+        settingsToggle.addEventListener('click', function () {
+          var open = drawer.hidden;
+          drawer.hidden = !open;
+          settingsToggle.setAttribute('aria-expanded', String(open));
+        });
+
+        ghSaveBtn.addEventListener('click', function () {
+          try {
+            localStorage.setItem(GH_CFG_KEY, JSON.stringify({ repo: ghRepo.value.trim(), branch: ghBranch.value.trim() || 'main' }));
+            localStorage.setItem(GH_TOKEN_KEY, ghToken.value.trim());
+            ghStatus.textContent = ghToken.value.trim() ? '配置已保存至本机浏览器' : '已保存仓库信息（未填 Token）';
+            notify('发布配置已保存');
+          } catch (e) {
+            ghStatus.textContent = '保存失败：浏览器禁用了 localStorage';
+          }
+        });
+
+        ghClearBtn.addEventListener('click', function () {
+          ghToken.value = '';
+          try { localStorage.removeItem(GH_TOKEN_KEY); } catch (e) {}
+          ghStatus.textContent = '已清除本地 Token';
+          notify('已清除 Token');
+        });
+
+        ghTestBtn.addEventListener('click', async function () {
+          var repo = ghRepo.value.trim();
+          var tok = ghToken.value.trim();
+          if (!tok) {
+            ghStatus.textContent = '请先填入 GitHub Fine-Grained Token';
+            return;
+          }
+          ghStatus.textContent = '正在校验仓库权限…';
+          try {
+            var r = await fetch('https://api.github.com/repos/' + repo, {
+              headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' },
+            });
+            var data = await r.json();
+            if (!r.ok) {
+              ghStatus.textContent = '连接失败 (' + r.status + ')：' + (data.message || '请检查仓库名或 Token 权限');
+              return;
+            }
+            var canPush = data.permissions && data.permissions.push;
+            ghStatus.textContent = '连接成功：' + data.full_name + (canPush ? '（可写入发布）' : '（当前为只读，请开启 Contents: Read and write）');
+            notify('GitHub 连接成功');
+          } catch (err) {
+            ghStatus.textContent = '网络错误：' + String(err.message || err);
+          }
+        });
+
+        publishBtn.addEventListener('click', async function () {
+          syncFormToActive();
+          var d = getActive();
+          var repo = ghRepo.value.trim();
+          var branch = ghBranch.value.trim() || 'main';
+          var tok = ghToken.value.trim();
+          if (!tok) {
+            drawer.hidden = false;
+            settingsToggle.setAttribute('aria-expanded', 'true');
+            ghStatus.textContent = '发布上线前请先填写单仓库 GitHub Token（或点「导出 .md」离线保存）';
+            notify('请先配置发布 Token');
+            return;
+          }
+          if (!d.title || !d.title.trim()) {
+            notify('请先填写标题');
+            metaTitle.focus();
+            return;
+          }
+
+          var filePath = computeTargetPath(d);
+          var mdContent = buildMarkdown(d);
+          var apiUrl = 'https://api.github.com/repos/' + repo + '/contents/' + filePath.split('/').map(encodeURIComponent).join('/');
+
+          publishBtn.disabled = true;
+          publishBtn.textContent = '正在发布…';
+          resultBox.hidden = true;
+
+          try {
+            var sha = undefined;
+            var checkRes = await fetch(apiUrl + '?ref=' + encodeURIComponent(branch), {
+              headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' },
+            });
+            if (checkRes.ok) {
+              var existing = await checkRes.json();
+              sha = existing.sha;
+            } else if (checkRes.status !== 404) {
+              var checkErr = await checkRes.json().catch(function () { return {}; });
+              throw new Error('读取目标路径失败 (' + checkRes.status + '): ' + (checkErr.message || ''));
+            }
+
+            var payload = {
+              message: (sha ? 'docs: update ' : 'docs: publish ') + sanitizeSlug(d.slug),
+              content: utf8ToBase64(mdContent),
+              branch: branch,
+            };
+            if (sha) payload.sha = sha;
+
+            var putRes = await fetch(apiUrl, {
+              method: 'PUT',
+              headers: {
+                Authorization: 'Bearer ' + tok,
+                Accept: 'application/vnd.github+json',
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(payload),
+            });
+            var putData = await putRes.json();
+            if (!putRes.ok) {
+              throw new Error('提交失败 (' + putRes.status + '): ' + (putData.message || ''));
+            }
+
+            resultBox.hidden = false;
+            resultBox.className = 'studio-result ok';
+            resultBox.textContent = '';
+            var msgSpan = document.createElement('span');
+            msgSpan.textContent = (sha ? '已更新并提交：' : '已发布并提交：') + filePath + '（GitHub Actions 约 1 分钟后上线） ';
+            var commitLink = document.createElement('a');
+            commitLink.href = (putData.commit && putData.commit.html_url) || ('https://github.com/' + repo + '/actions');
+            commitLink.target = '_blank';
+            commitLink.rel = 'noopener noreferrer';
+            commitLink.style.color = 'var(--accent)';
+            commitLink.textContent = '查看提交 ↗';
+            resultBox.appendChild(msgSpan);
+            resultBox.appendChild(commitLink);
+            notify('已提交至 GitHub！');
+          } catch (err) {
+            resultBox.hidden = false;
+            resultBox.className = 'studio-result err';
+            resultBox.textContent = '发布失败：' + String(err.message || err);
+          } finally {
+            publishBtn.disabled = false;
+            publishBtn.textContent = '发布上线 ↑';
+          }
+        });
+
+        var SNIPPETS = {
+          h2: '\n## 新小节标题\n\n',
+          code: '\n```c\n// 在此填入代码\n```\n',
+          math: '\n$$\nV_{out} = V_{ref} \\left(1 + \\frac{R_1}{R_2}\\right)\n$$\n',
+          mermaid: '\n```mermaid\nflowchart LR\n  A["输入"] --> B["处理"] --> C["输出"]\n```\n',
+          tip: '\n> [!TIP]\n> 这里填写实用技巧。\n',
+          warning: '\n> [!WARNING]\n> 这里填写避坑红线。\n',
+          table: '\n| 参数 | 目标 | 实测 |\n| :--- | :--- | :--- |\n| 示例 | - | - |\n',
+        };
+
+        document.querySelectorAll('[data-insert]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var key = btn.getAttribute('data-insert');
+            var snip = SNIPPETS[key] || '';
+            var start = editorEl.selectionStart || 0;
+            var end = editorEl.selectionEnd || 0;
+            var val = editorEl.value;
+            editorEl.value = val.slice(0, start) + snip + val.slice(end);
+            editorEl.focus();
+            editorEl.selectionStart = editorEl.selectionEnd = start + snip.length;
+            syncFormToActive();
+          });
+        });
+
+        loadGhCfg();
+        loadActiveToForm();
+      }
+
+      initStudio();
+      if (!window.__studioPageBound) {
+        window.__studioPageBound = true;
+        document.addEventListener('astro:page-load', initStudio);
+      }
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .studio-container {
+    max-width: 1280px;
+    padding-bottom: 72px;
+  }
+
+  .studio-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+  }
+
+  .studio-toolbar-left,
+  .studio-toolbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .studio-btn-sm {
+    padding: 6px 12px;
+    font-size: 0.84rem;
+  }
+
+  .studio-save-status {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-subtle);
+  }
+
+  .studio-drawer {
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    border-color: var(--amber);
+  }
+
+  .studio-hint {
+    margin: 0 0 12px;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.65;
+  }
+
+  .studio-result {
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    border: 1px solid var(--border);
+  }
+  .studio-result.ok {
+    border-left: 4px solid var(--green);
+    background: var(--green-soft);
+  }
+  .studio-result.err {
+    border-left: 4px solid #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+  }
+
+  .studio-meta-card {
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+
+  .studio-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .studio-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .studio-field[hidden],
+  .studio-drawer[hidden],
+  .studio-result[hidden] {
+    display: none;
+  }
+
+  .studio-field-span2 {
+    grid-column: span 2;
+  }
+
+  .studio-checkbox-field {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding-top: 20px;
+    color: var(--text);
+  }
+
+  .studio-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elev);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .studio-input:focus {
+    border-color: var(--accent);
+  }
+
+  .studio-select {
+    width: auto;
+    min-width: 190px;
+    max-width: 290px;
+  }
+
+  .studio-path-hint {
+    margin: 12px 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-subtle);
+  }
+
+  .studio-workspace {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .studio-pane {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 520px;
+  }
+
+  .studio-pane-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(148, 163, 184, 0.06);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .studio-quick-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .studio-chip {
+    padding: 2px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: border-color 0.12s ease, color 0.12s ease;
+  }
+
+  .studio-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .studio-editor {
+    flex: 1;
+    width: 100%;
+    min-height: 480px;
+    padding: 16px 18px;
+    border: none;
+    background: var(--code-bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    line-height: 1.65;
+    resize: vertical;
+    outline: none;
+  }
+
+  .studio-preview {
+    flex: 1;
+    padding: 16px 20px;
+    overflow-y: auto;
+    max-height: 620px;
+  }
+
+  @media (max-width: 960px) {
+    .studio-meta-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .studio-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .studio-meta-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .studio-field-span2 {
+      grid-column: span 1;
+    }
+  }
+</style>

@@ -4,10 +4,10 @@ summary: "基于主路由硬件二层隔离与轻量 x86 边缘节点的实验�
 date: 2026-10-28
 category: "网络架构"
 tags: ["RouterOS", "Linux", "Docker", "DNS", "IDS"]
-featured: true
+featured: false
 status: "Maintained"
 metrics: "连续在线 > 99.9% · 自动双备份"
-order: 2
+order: 7
 ---
 
 ## 架构概览
