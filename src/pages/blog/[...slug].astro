@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import GiscusComments from '../../components/GiscusComments.astro';
 import { getCollection, render } from 'astro:content';
 import { calcReadingTime } from '../../utils/readingTime';
+import { cleanTocText } from '../../utils/tocText';
 
 export async function getStaticPaths() {
   const posts = (await getCollection('blog'))
@@ -67,11 +68,12 @@ const formatDate = (d: Date) =>
               <span class="tag">{t}</span>
             ))}
           </div>
-          <button type="button" class="share-link-btn" data-share-link>分享链接</button>
+          <button type="button" class="share-link-btn" data-share-link data-pagefind-ignore>分享链接</button>
           <button
             type="button"
             class="share-link-btn owner-only"
             data-edit-post-path={`src/content/blog/${post.id}.md`}
+            data-pagefind-ignore
             hidden
           >
             ✎ 编辑
@@ -80,6 +82,7 @@ const formatDate = (d: Date) =>
             type="button"
             class="share-link-btn owner-only danger"
             data-delete-post-path={`src/content/blog/${post.id}.md`}
+            data-pagefind-ignore
             hidden
           >
             删除
@@ -178,7 +181,7 @@ const formatDate = (d: Date) =>
           <ul class="toc-list">
             {tocHeadings.map((h) => (
               <li class:list={['toc-item', `depth-${h.depth}`]}>
-                <a href={`#${h.slug}`}>{h.text}</a>
+                <a href={`#${h.slug}`}>{cleanTocText(h.text)}</a>
               </li>
             ))}
           </ul>

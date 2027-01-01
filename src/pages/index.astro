@@ -6,13 +6,15 @@ import { getCollection } from 'astro:content';
 import { SITE } from '../site.config';
 import siteDiy from '../data/site-diy.json';
 import { calcReadingTime } from '../utils/readingTime';
-import { getProjectStatusClass } from '../utils/projectStatus';
+import { getProjectStatusClass, getProjectStatusLabel } from '../utils/projectStatus';
 
 const allProjects = await getCollection('projects');
 const featuredProjects = allProjects
   .filter((p) => p.data.featured)
   .sort((a, b) => a.data.order - b.data.order)
   .slice(0, 3);
+
+const hardwareCount = allProjects.filter((p) => p.data.cover).length;
 
 const allPosts = (await getCollection('blog')).filter((p) => !p.data.draft);
 const recentPosts = allPosts
@@ -43,63 +45,56 @@ const accentClass = {
 ---
 
 <BaseLayout>
+  <!-- 1. Full-width Precision Lab Hero -->
   <section class="hero">
     <div class="container-wide">
-      <div class="bento-grid">
-        <!-- Main Identity Tile (2x2) -->
-        <div class="bento-card bento-hero">
+      <div class="hero-grid">
+        <div class="hero-main-panel">
           <div>
             <span class="badge badge-green">
               <span class="status-dot" aria-hidden="true"></span>
               {siteDiy.statusText}
             </span>
 
-            <h1 class="hero-title" style="font-size: clamp(1.9rem, 3.6vw, 2.7rem);">
-              你好，我是 <span class="gradient">{siteDiy.authorName}</span><br />
-              <span class="typewriter-line" style="font-size: 0.74em; font-weight: 600; color: var(--text);">
+            <h1 class="hero-title">
+              你好，我是 <span class="gradient">{siteDiy.authorName}</span>
+              <br />
+              <span class="typewriter-line" style="font-size: 0.7em; font-weight: 600; color: var(--text);">
                 <span id="typewriter-text" data-phrases={JSON.stringify(SITE.heroPhrases)}>{siteDiy.tagline}</span>
                 <span class="typewriter-caret" aria-hidden="true"></span>
               </span>
             </h1>
 
             <p class="hero-bio">{SITE.bio}</p>
+
+            <div class="hero-domains">
+              {SITE.domains.map((domain) => (
+                <span class="badge badge-muted">{domain}</span>
+              ))}
+            </div>
           </div>
 
-          <div class="hero-actions" style="margin-top: 24px;">
-            <a href="/projects/" class="btn btn-primary">浏览精选项目 →</a>
+          <div class="hero-actions" style="margin-top: 8px;">
+            <a href="/projects/" class="btn btn-primary">浏览硬件展厅 →</a>
             <a href="/docs/" class="btn">查阅知识库</a>
             <a href="/blog/" class="btn">技术博客</a>
             <a href={SITE.social.github} class="btn" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
         </div>
 
-        <!-- Focus Domains Tile (2x1) -->
-        <div class="bento-card bento-span-2" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span class="badge">Current Focus</span>
-            <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-subtle);">
-              {siteDiy.location} · UTC+8
-            </span>
+        <!-- Lab Telemetry Console -->
+        <aside class="hero-console" aria-label="实验室状态面板">
+          <div class="hero-console-head">
+            <span>LAB TELEMETRY</span>
+            <span>{siteDiy.location} · UTC+8</span>
           </div>
-          <p style="margin: 0; color: var(--text-muted); font-size: 0.94rem;">
-            构建高可靠的嵌入式闭环系统、硬件控制板与自动化网络基础设施。
-          </p>
-          <div class="hero-domains" style="margin-top: 0;">
-            {SITE.domains.map((domain) => (
-              <span class="badge badge-muted">{domain}</span>
-            ))}
-          </div>
-        </div>
 
-        <!-- Live Time & Content Stats Tile (1x1) -->
-        <div class="bento-card bento-stat">
-          <span class="badge badge-amber" style="align-self: flex-start;">Live Time</span>
           <div>
             <div id="live-shanghai-clock" class="bento-clock">--:--:--</div>
-            <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-subtle); margin-top: 2px;">
-              Asia/Shanghai
+            <div style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-subtle); margin-top: 4px;">
+              Asia/Shanghai · 实测硬件 {hardwareCount} 块
             </div>
-            <div class="year-progress-wrap">
+            <div class="year-progress-wrap" style="margin-top: 12px;">
               <div class="year-progress-meta">
                 <span id="year-progress-label">2026</span>
                 <span id="year-progress-pct">--%</span>
@@ -109,25 +104,33 @@ const accentClass = {
               </div>
             </div>
           </div>
-          <div class="bento-mini-stats">
-            <span><strong>{allProjects.length}</strong> 项目</span>
-            <span><strong>{allPosts.length}</strong> 博客</span>
-            <span><strong>{allDocs.length}</strong> 手册</span>
-          </div>
-        </div>
 
-        <!-- Search & RSS Shortcut Tile (1x1) -->
-        <div class="bento-card bento-stat">
-          <span class="badge badge-violet" style="align-self: flex-start;">Quick Access</span>
-          <a href="/search/" class="btn" style="justify-content: space-between; width: 100%; font-size: 0.85rem;">
-            <span>全文检索</span>
-            <kbd class="kbd-hint">Ctrl K</kbd>
-          </a>
-          <a href="/rss.xml" class="btn" style="justify-content: space-between; width: 100%; font-size: 0.85rem;">
-            <span>订阅 RSS</span>
-            <span style="color: var(--accent); font-family: var(--font-mono); font-size: 0.78rem;">XML ↗</span>
-          </a>
-        </div>
+          <div class="hero-console-stats">
+            <a href="/projects/" class="console-stat-cell">
+              <strong>{allProjects.length}</strong>
+              <span>项目</span>
+            </a>
+            <a href="/blog/" class="console-stat-cell">
+              <strong>{allPosts.length}</strong>
+              <span>博客</span>
+            </a>
+            <a href="/docs/" class="console-stat-cell">
+              <strong>{allDocs.length}</strong>
+              <span>手册</span>
+            </a>
+          </div>
+
+          <div class="hero-console-actions">
+            <a href="/search/" class="btn" style="justify-content: space-between; font-size: 0.84rem; padding: 8px 12px;">
+              <span>全站搜索</span>
+              <kbd class="kbd-hint">Ctrl K</kbd>
+            </a>
+            <a href="/rss.xml" class="btn" style="justify-content: space-between; font-size: 0.84rem; padding: 8px 12px;">
+              <span>订阅 RSS</span>
+              <span style="color: var(--accent); font-family: var(--font-mono); font-size: 0.76rem;">XML</span>
+            </a>
+          </div>
+        </aside>
       </div>
 
       {SITE.moments.length > 0 && (
@@ -142,58 +145,80 @@ const accentClass = {
     </div>
   </section>
 
-  <div class="container-wide" style="padding-bottom: 72px;">
-    <div class="blog-three-col">
-      <LeftToolSidebar />
-      <div class="blog-main-col">
-        <section class="section">
-          <div class="section-head">
-            <div>
-              <h2 class="section-title">精选项目</h2>
-              <p class="section-sub">软硬件闭环、基础设施与工程效率工具</p>
+  <!-- 2. Full-width Featured Hardware Showcase -->
+  <section class="section" style="padding: 28px 0 20px;">
+    <div class="container-wide">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">精选硬件与项目展厅</h2>
+          <p class="section-sub">深色精密检视台呈现 · 标注开源硬件协议与实测关键指标</p>
+        </div>
+        <a href="/projects/" class="more-link">查看全部 {allProjects.length} 个项目 →</a>
+      </div>
+
+      <div class="featured-hardware-grid">
+        {featuredProjects.map((project) => (
+          <a href={`/projects/${project.id}/`} class="card card-link project-card">
+            {project.data.cover ? (
+              <div class="pcb-stage">
+                <div class="pcb-stage-media">
+                  <img
+                    src={project.data.cover}
+                    alt={project.data.title}
+                    loading="lazy"
+                  />
+                </div>
+                <div class="pcb-stage-bar">
+                  <span>{project.data.category}</span>
+                  <strong>{project.data.license ?? 'OPEN SPEC'}</strong>
+                </div>
+              </div>
+            ) : (
+              <div class="project-card-stub">
+                <span class="project-stub-code">HW / LAB SPEC</span>
+                <span class="project-stub-cat">{project.data.category}</span>
+              </div>
+            )}
+
+            <div class="project-card-head">
+              <div class="project-card-meta-group">
+                {project.data.license && !project.data.cover && (
+                  <span class="badge badge-violet">{project.data.license}</span>
+                )}
+                <span class:list={['badge', getProjectStatusClass(project.data.status)]}>
+                  {getProjectStatusLabel(project.data.status)}
+                </span>
+              </div>
+              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-subtle); font-variant-numeric: tabular-nums;">
+                {formatDate(project.data.date)}
+              </span>
             </div>
-            <a href="/projects/" class="more-link">查看全部 {allProjects.length} 个项目 →</a>
-          </div>
 
-          <div class="grid-3">
-            {featuredProjects.map((project) => (
-              <a href={`/projects/${project.id}/`} class="card card-link" style="display: flex; flex-direction: column; gap: 12px; overflow: hidden;">
-                {project.data.cover && (
-                  <div class="cover-frame">
-                    <img
-                      src={project.data.cover}
-                      alt={project.data.title}
-                      loading="lazy"
-                    />
-                  </div>
-                )}
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;">
-                  <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                    <span class="badge">{project.data.category}</span>
-                    {project.data.license && (
-                      <span class="badge badge-violet">{project.data.license}</span>
-                    )}
-                  </div>
-                  <span class:list={['badge', getProjectStatusClass(project.data.status)]}>{project.data.status}</span>
-                </div>
-                <h3 style="margin: 0; font-size: 1.12rem; letter-spacing: -0.015em;">{project.data.title}</h3>
-                <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem; flex: 1;">{project.data.summary}</p>
-                {project.data.metrics && (
-                  <p style="margin: 0; font-family: var(--font-mono); font-size: 0.78rem; color: var(--green);">
-                    {project.data.metrics}
-                  </p>
-                )}
-                <div class="tags">
-                  {project.data.tags.slice(0, 4).map((t) => (
-                    <span class="tag">{t}</span>
-                  ))}
-                </div>
-              </a>
-            ))}
-          </div>
-        </section>
+            <h3 class="project-card-title">{project.data.title}</h3>
+            <p class="project-card-summary">{project.data.summary}</p>
 
-        <section class="section">
+            {project.data.metrics && (
+              <div class="project-card-spec">
+                <span>{project.data.metrics}</span>
+              </div>
+            )}
+
+            <div class="tags">
+              {project.data.tags.slice(0, 4).map((t) => (
+                <span class="tag">{t}</span>
+              ))}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Two-Column Main Content + Compact Right Sidebar -->
+  <div class="container-wide" style="padding: 20px 24px 72px;">
+    <div class="home-two-col">
+      <div class="blog-main-col">
+        <section class="section" style="padding-top: 12px;">
           <div class="section-head">
             <div>
               <h2 class="section-title">最新博客</h2>
@@ -206,8 +231,8 @@ const accentClass = {
               const rt = calcReadingTime(post.body ?? '');
               return (
                 <a href={`/blog/${post.id}/`} class="card card-link" style="display: flex; flex-direction: column; gap: 8px; padding: 18px 20px;">
-                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                    <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-subtle);">
+                  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
+                    <span style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-subtle); font-variant-numeric: tabular-nums;">
                       {formatDate(post.data.pubDate)} · {rt.minutes} 分钟阅读
                     </span>
                     <div class="tags">
@@ -216,8 +241,8 @@ const accentClass = {
                       ))}
                     </div>
                   </div>
-                  <h3 style="margin: 0; font-size: 1.04rem;">{post.data.title}</h3>
-                  <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;">{post.data.description}</p>
+                  <h3 style="margin: 0; font-size: 1.05rem;">{post.data.title}</h3>
+                  <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">{post.data.description}</p>
                 </a>
               );
             })}
@@ -252,6 +277,22 @@ const accentClass = {
               </div>
             ))}
           </div>
+        </section>
+
+        <!-- Collapsible Engineering Workbench (Formula / Calc / Pomodoro / Resources) -->
+        <section class="section" style="padding-top: 12px;">
+          <details class="workbench-drawer" id="home-workbench">
+            <summary class="workbench-summary">
+              <div class="workbench-summary-title">
+                <strong>工程工作台（随身工具箱）</strong>
+                <span>高频 KaTeX 公式 · 分压/RC/PWM 三合一速算器 · 番茄钟 · 学习资料</span>
+              </div>
+              <span class="workbench-chevron" aria-hidden="true">工具</span>
+            </summary>
+            <div class="workbench-body">
+              <LeftToolSidebar />
+            </div>
+          </details>
         </section>
 
         <section class="section" style="padding-bottom: 16px;">

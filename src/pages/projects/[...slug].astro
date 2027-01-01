@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import GiscusComments from '../../components/GiscusComments.astro';
 import { getCollection, render } from 'astro:content';
-import { getProjectStatusClass } from '../../utils/projectStatus';
+import { getProjectStatusClass, getProjectStatusLabel } from '../../utils/projectStatus';
 
 export async function getStaticPaths() {
   const projects = await getCollection('projects');
@@ -19,28 +19,35 @@ const formatDate = (d: Date) =>
 ---
 
 <BaseLayout title={project.data.title} description={project.data.summary} image={project.data.cover}>
-  <div class="container" style="max-width: 860px; padding: 36px 24px 72px;">
-    <a href="/projects/" style="font-size: 0.88rem; color: var(--accent);">← 返回项目画廊</a>
+  <div class="container" style="max-width: 900px; padding: 36px 24px 72px;">
+    <a href="/projects/" style="font-size: 0.88rem; color: var(--accent);">← 返回项目展厅</a>
 
-    <header style="margin: 18px 0 28px;">
-      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+    <header style="margin: 18px 0 24px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px;" data-pagefind-ignore>
         <span class="badge">{project.data.category}</span>
-        <span class:list={['badge', getProjectStatusClass(project.data.status)]}>{project.data.status}</span>
+        <span class:list={['badge', getProjectStatusClass(project.data.status)]}>
+          {getProjectStatusLabel(project.data.status)}
+        </span>
         {project.data.license && (
           <span class="badge badge-violet">{project.data.license}</span>
         )}
         <span class="badge badge-muted">{formatDate(project.data.date)}</span>
         <button type="button" class="share-link-btn" data-share-link>分享链接</button>
       </div>
-      <h1 style="margin: 0 0 12px; font-size: clamp(1.75rem, 3vw, 2.35rem); letter-spacing: -0.025em;">
+
+      <h1 style="margin: 0 0 12px; font-size: clamp(1.65rem, 1.25rem + 1.5vw, 2.25rem); letter-spacing: -0.025em; line-height: 1.22; text-wrap: balance;">
         {project.data.title}
       </h1>
-      <p style="margin: 0 0 16px; color: var(--text-muted); font-size: 1.02rem;">{project.data.summary}</p>
+      <p style="margin: 0 0 18px; color: var(--text-muted); font-size: 1rem; line-height: 1.65;">
+        {project.data.summary}
+      </p>
+
       {project.data.metrics && (
-        <p style="margin: 0 0 14px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--green);">
-          核心指标：{project.data.metrics}
-        </p>
+        <div class="project-card-spec" style="margin-bottom: 16px; padding: 10px 14px; font-size: 0.82rem;">
+          <span>核心规格：{project.data.metrics}</span>
+        </div>
       )}
+
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
         <div class="tags">
           {project.data.tags.map((t) => (
@@ -48,27 +55,98 @@ const formatDate = (d: Date) =>
           ))}
         </div>
         {project.data.repoUrl && (
-          <a href={project.data.repoUrl} class="btn" target="_blank" rel="noopener noreferrer">
+          <a href={project.data.repoUrl} class="btn btn-primary" target="_blank" rel="noopener noreferrer">
             查看仓库 ↗
           </a>
         )}
       </div>
     </header>
 
+    {project.data.cover && (
+      <div
+        class="pcb-stage pcb-stage-hero"
+        data-lightbox-trigger
+        role="button"
+        tabindex="0"
+        aria-label={`放大查看 ${project.data.title} PCB 预览`}
+      >
+        <div class="pcb-stage-media">
+          <img
+            src={project.data.cover}
+            alt={project.data.title}
+            loading="eager"
+          />
+        </div>
+        <div class="pcb-stage-bar">
+          <span>INSPECTION STAGE · {project.data.category}</span>
+          <strong>{project.data.license ?? 'OPEN SPEC'} · 点击放大</strong>
+        </div>
+      </div>
+    )}
+
     <div class="card" style="padding: 28px 32px;">
-      {project.data.cover && (
-        <img
-          src={project.data.cover}
-          alt={project.data.title}
-          loading="lazy"
-          style="width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 22px;"
-        />
-      )}
-      <div class="prose">
+      <div class="prose" data-hero-cover={project.data.cover ?? ''} style="max-width: none;">
         <Content />
       </div>
     </div>
 
     <GiscusComments />
   </div>
+
+  <script is:inline>
+    (function () {
+      function dedupeHeroCoverAndBindLightbox() {
+        var prose = document.querySelector('main .prose[data-hero-cover]');
+        if (prose) {
+          var heroCover = prose.getAttribute('data-hero-cover') || '';
+          if (heroCover) {
+            prose.querySelectorAll('img').forEach(function (img) {
+              var rawSrc = img.getAttribute('src') || '';
+              if (rawSrc === heroCover) {
+                var p = img.closest('p');
+                if (p && p.children.length === 1 && !p.textContent.trim()) {
+                  var prev = p.previousElementSibling;
+                  p.remove();
+                  if (prev && /^H[23]$/.test(prev.tagName) && /PCB\s*预览/i.test(prev.textContent || '')) {
+                    prev.remove();
+                  }
+                } else {
+                  img.remove();
+                }
+              }
+            });
+          }
+        }
+
+        var stage = document.querySelector('.pcb-stage-hero[data-lightbox-trigger]');
+        if (stage && stage.dataset.bound !== '1') {
+          stage.dataset.bound = '1';
+          var openStage = function () {
+            var img = stage.querySelector('img');
+            var dialog = document.getElementById('image-lightbox');
+            var preview = document.getElementById('lightbox-img');
+            var caption = document.getElementById('lightbox-caption');
+            if (!img || !dialog || !preview || typeof dialog.showModal !== 'function') return;
+            preview.src = img.currentSrc || img.src;
+            preview.alt = img.alt || '';
+            if (caption) caption.textContent = img.alt || '';
+            if (!dialog.open) dialog.showModal();
+          };
+          stage.addEventListener('click', openStage);
+          stage.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openStage();
+            }
+          });
+        }
+      }
+
+      dedupeHeroCoverAndBindLightbox();
+      if (!window.__projectDetailEnhBound) {
+        window.__projectDetailEnhBound = true;
+        document.addEventListener('astro:page-load', dedupeHeroCoverAndBindLightbox);
+      }
+    })();
+  </script>
 </BaseLayout>
